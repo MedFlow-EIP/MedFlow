@@ -20,7 +20,7 @@ jest.mock('expo-av', () => ({
     IOSAudioQuality: { MEDIUM: 64 },
   },
 }));
-jest.mock('expo-file-system', () => ({
+jest.mock('expo-file-system/legacy', () => ({
   readAsStringAsync: jest.fn().mockResolvedValue('QUFD'),
   deleteAsync: jest.fn().mockResolvedValue(undefined),
   EncodingType: { Base64: 'base64' },

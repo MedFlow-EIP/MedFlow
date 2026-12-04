@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { auth } from '../firebaseConfig';
 import { API_URL } from '@/services/api';
 import { getAuthHeaders } from './authHeaders';

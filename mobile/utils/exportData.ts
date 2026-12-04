@@ -1,5 +1,5 @@
 import { Platform, Share } from 'react-native';
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import type { User } from 'firebase/auth';
 import { API_URL } from '@/services/api';
 import { getAuthHeaders } from './authHeaders';
