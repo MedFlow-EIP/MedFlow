@@ -6,6 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
@@ -163,7 +164,7 @@ describe('scheduleReminderIfNeeded', () => {
     expect(mockedNotifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
     const call = mockedNotifications.scheduleNotificationAsync.mock.calls[0][0];
     // 10h -> 19h le même jour = 9h = 32400s
-    expect(call.trigger).toEqual({ seconds: 32400 });
+    expect(call.trigger).toEqual({ type: 'timeInterval', seconds: 32400 });
   });
 
   it('programme un rappel pour demain si l\'heure du rappel (19h) est déjà passée', async () => {
@@ -176,7 +177,7 @@ describe('scheduleReminderIfNeeded', () => {
     expect(mockedNotifications.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
     const call = mockedNotifications.scheduleNotificationAsync.mock.calls[0][0];
     // 20h -> 19h le lendemain = 23h = 82800s
-    expect(call.trigger).toEqual({ seconds: 82800 });
+    expect(call.trigger).toEqual({ type: 'timeInterval', seconds: 82800 });
   });
 
   it('persiste l\'id du nouveau rappel programmé', async () => {
@@ -208,7 +209,7 @@ describe('sendTestNotification', () => {
 
     expect(result).toBe(true);
     expect(mockedNotifications.scheduleNotificationAsync).toHaveBeenCalledWith(
-      expect.objectContaining({ trigger: { seconds: 5 } })
+      expect.objectContaining({ trigger: { type: 'timeInterval', seconds: 5 } })
     );
   });
 

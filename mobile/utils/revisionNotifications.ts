@@ -138,7 +138,7 @@ export async function scheduleRevisionReminder(dueCount: number): Promise<void> 
       title: '🧠 C\'est l\'heure de réviser',
       body,
     },
-    trigger: { seconds: secondsUntilTarget },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: secondsUntilTarget },
   });
 
   await AsyncStorage.setItem(NOTIFICATION_ID_KEY, id);
@@ -160,7 +160,7 @@ export async function sendTestRevisionNotification(): Promise<boolean> {
       title: '🧠 Test révision MedFlow',
       body: 'Si tu vois ça, les rappels de révision fonctionnent !',
     },
-    trigger: { seconds: 5 },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
 
   return true;

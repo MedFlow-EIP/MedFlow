@@ -101,7 +101,7 @@ export async function scheduleReminderIfNeeded(lastActivityIso: string | null): 
       title: '🔥 Ne perds pas ta série !',
       body: "Tu n'as pas encore révisé aujourd'hui : quelques minutes suffisent pour garder ton streak.",
     },
-    trigger: { seconds: secondsUntilTarget },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: secondsUntilTarget },
   });
 
   await AsyncStorage.setItem(NOTIFICATION_ID_KEY, id);
@@ -122,7 +122,7 @@ export async function sendTestNotification(): Promise<boolean> {
       title: '✅ Test MedFlow',
       body: 'Si tu vois ça, les notifications fonctionnent !',
     },
-    trigger: { seconds: 5 },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
 
   return true;
