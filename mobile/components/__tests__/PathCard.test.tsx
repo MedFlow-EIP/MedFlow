@@ -82,8 +82,9 @@ describe('PathCard — interaction', () => {
     const onPress = jest.fn();
     render(<PathCard {...baseProps} progress={0} onPress={onPress} isLocked={true} />);
 
-    fireEvent.press(screen.getByText('Anatomie'));
-
+    // Verrouillée : aucun élément cliquable n'est rendu (fireEvent.press remonte
+    // jusqu'à la prop onPress du composant, ce qui ne reflète pas ce que l'utilisateur voit).
+    expect(screen.queryByRole('button')).toBeNull();
     expect(onPress).not.toHaveBeenCalled();
   });
 

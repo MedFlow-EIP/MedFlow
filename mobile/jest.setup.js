@@ -3,9 +3,3 @@ jest.mock('react-native-safe-area-context', () => require('react-native-safe-are
 
 // Analytique : appels réseau sans effet visible, neutralisés partout.
 jest.mock('./utils/analytics', () => ({ logEvent: jest.fn(), logScreenView: jest.fn() }));
-
-// jest-expo 52 : le module natif des polices renvoie undefined pour getLoadedFonts.
-jest.mock('expo-font/build/ExpoFontLoader', () => ({
-  __esModule: true,
-  default: { getLoadedFonts: () => [], loadAsync: async () => {} },
-}));

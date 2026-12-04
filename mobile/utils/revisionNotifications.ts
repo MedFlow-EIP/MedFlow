@@ -17,6 +17,8 @@ const REMINDER_MINUTE_KEY = '@medflow_revision_reminder_minute';
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: false,
   }),
