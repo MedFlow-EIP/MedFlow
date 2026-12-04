@@ -71,7 +71,7 @@ export function TimePickerSheet({
   };
 
   const renderColumn = (
-    ref: React.RefObject<ScrollView>,
+    ref: React.RefObject<ScrollView | null>,
     values: number[],
     selected: number,
     onSelect: (v: number) => void,

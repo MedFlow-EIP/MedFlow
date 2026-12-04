@@ -69,7 +69,7 @@ export async function syncExamReminders(exams: ExamSummary[], askPermission = fa
       await Notifications.scheduleNotificationAsync({
         identifier: id,
         content: { title: r.title, body: r.body },
-        trigger: { seconds: Math.round((r.at.getTime() - Date.now()) / 1000) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: Math.round((r.at.getTime() - Date.now()) / 1000) },
       });
     }
   } catch (err) {
