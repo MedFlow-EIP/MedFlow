@@ -52,7 +52,7 @@ def test_failure_is_reported(client, app):
     app.ai.generate_quiz = lambda *a: []
     job = _wait(client, _start(client, _docx("Le rein filtre le sang du corps.")).get_json()["job_id"])
     assert job["status"] == "error"
-    assert "génération a échoué" in job["error"]
+    assert "Aucun cours n'a pu être créé" in job["error"]
 
 
 def test_validation_errors_stay_synchronous(client):
