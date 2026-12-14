@@ -38,8 +38,14 @@ void main() {
     await markTutorialCompleted();
     app.main();
     await _run(tester, const Duration(seconds: 5));
-    if (FirebaseAuth.instance.currentUser == null) {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: _email, password: _password);
+    // Le réseau du simulateur met parfois quelques secondes à répondre après son démarrage.
+    for (var attempt = 1; FirebaseAuth.instance.currentUser == null; attempt++) {
+      try {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(email: _email, password: _password);
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'network-request-failed' || attempt == 6) rethrow;
+        await _run(tester, const Duration(seconds: 10));
+      }
     }
     await _run(tester, const Duration(seconds: 10));
 
