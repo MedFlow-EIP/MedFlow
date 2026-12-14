@@ -12,13 +12,24 @@ flutter run --dart-define-from-file=env.json
 
 `env.json` remplace `mobile/.env` : `API_URL`, clés Firebase (application **iOS** déclarée dans la console Firebase, bundle id `com.wavitooo.medflowlearning`).
 
-## Build iOS (Mac ou CI macOS)
+## Publier sur TestFlight (sans Mac)
 
-```bash
-flutter build ipa --dart-define-from-file=env.json
-```
+Le workflow « iOS TestFlight » (`.github/workflows/ios-testflight.yml`) compile l'app signée sur un Mac GitHub (Xcode 26, exigé par Apple) et l'envoie sur TestFlight. iOS 15 minimum. Mise en place, une fois :
 
-Puis envoi sur TestFlight (Xcode Organizer ou Transporter). iOS 15 minimum.
+1. **Firebase** : console Firebase → Paramètres du projet → ajouter une app **iOS** (bundle `com.wavitooo.medflowlearning`). Reporter dans `env.json` les valeurs de son `GoogleService-Info.plist` : `API_KEY` → `FIREBASE_API_KEY`, `GOOGLE_APP_ID` → `FIREBASE_APP_ID` (les autres champs sont communs au projet).
+2. **Clé API App Store Connect** : appstoreconnect.apple.com → Users and Access → Integrations → App Store Connect API → Team Keys → « + », rôle **Admin**. Télécharger le `.p8` (une seule fois possible), noter le **Key ID** et l'**Issuer ID** (en haut de la page). Ce n'est pas la clé APNs.
+3. **Certificat, profil et secrets GitHub**, depuis WSL :
+   ```bash
+   python3 mobile_flutter/scripts/ios_signing.py --key-id <KEY_ID> --issuer-id <ISSUER_ID> \
+       --p8 /mnt/c/Users/<toi>/Downloads/AuthKey_<KEY_ID>.p8 \
+       --env-json mobile_flutter/env.json --set-secrets
+   ```
+   Le script déclare l'identifiant de l'app (avec les push), crée le certificat « Apple Distribution » et le profil App Store, et remplit les secrets du workflow. La clé privée du certificat reste dans `~/.medflow-ios`. Le relancer quand le profil expire (1 an).
+4. **App dans App Store Connect** : Apps → « + » → Nouvelle app → iOS, nom (unique sur l'App Store), langue français, identifiant de lot `com.wavitooo.medflowlearning`, SKU au choix. Relancer l'étape 3 ensuite enregistre son Apple ID (variable `IOS_APP_STORE_ID`, pour l'envoi de secours).
+
+Puis, à chaque version à tester : `git tag ios-v0.1.0-1 && git push origin ios-v0.1.0-1` (ou Actions → iOS TestFlight → Run workflow, une fois le workflow sur `main`). Le numéro de build est celui du lancement ; le build apparaît dans App Store Connect → TestFlight après 5 à 30 minutes de traitement par Apple.
+
+**Testeurs** : les membres de l'équipe App Store Connect (*testeurs internes*, 100 au plus) installent tout de suite via l'app TestFlight. Pour d'autres personnes (*testeurs externes*, lien public possible), le premier build passe la *Beta App Review* d'Apple (environ 24 h) : remplir dans TestFlight → Informations de test une description, un email de retour et un **compte de démonstration** (email + mot de passe, email vérifié) pour que l'IA soit utilisable.
 
 Le détail des équivalences RN → Flutter est dans [PORTING.md](PORTING.md).
 
@@ -26,7 +37,7 @@ Le détail des équivalences RN → Flutter est dans [PORTING.md](PORTING.md).
 
 Le backend envoie aux jetons FCM de l'app Flutter et garde l'envoi Expo pour l'app Android Expo (`backend/services/push.py`). À configurer une fois :
 
-1. Console Apple Developer : créer une clé **APNs** (Certificates, IDs & Profiles → Keys), activer **Push Notifications** sur l'identifiant `com.wavitooo.medflowlearning`.
+1. Console Apple Developer : créer une clé **APNs** (Certificates, IDs & Profiles → Keys). Les **Push Notifications** de l'identifiant `com.wavitooo.medflowlearning` sont activées par `scripts/ios_signing.py`.
 2. Console Firebase → Paramètres du projet → Cloud Messaging → app iOS : téléverser la clé APNs (`.p8`, Key ID, Team ID).
 3. Côté serveur, rien à ajouter : en production (`FIREBASE_VERIFY=true`), Firebase Admin est déjà initialisé avec le compte de service `FIREBASE_*`.
 
