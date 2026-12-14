@@ -78,9 +78,13 @@ class _MainShellState extends State<MainShell> {
       child: Scaffold(
         backgroundColor: c.background,
         resizeToAvoidBottomInset: false,
+        // Plein écran même quand l'onglet a peu de contenu : sinon la pile prend
+        // la hauteur du contenu et la barre d'onglets remonte au milieu.
         body: Stack(
+          fit: StackFit.expand,
           children: [
             IndexedStack(
+              sizing: StackFit.expand,
               index: _tabs.indexWhere((t) => t.route == selected),
               children: [
                 for (final t in _tabs)
@@ -291,18 +295,25 @@ class _AddButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            // 46 + le libellé tiennent dans la barre (63 px utiles avec la barre
+            // d'accueil de l'iPhone) ; un texte agrandi rétrécit au lieu de déborder.
             Container(
-              width: 52,
-              height: 52,
+              width: 46,
+              height: 46,
               decoration: BoxDecoration(
                 color: c.action,
                 shape: BoxShape.circle,
                 boxShadow: [BoxShadow(color: c.primaryDark.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4))],
               ),
-              child: Icon(Ionicons.add, size: 28, color: c.onAction),
+              child: Icon(Ionicons.add, size: 26, color: c.onAction),
             ),
-            Text('Ajouter',
-                maxLines: 1, style: TextStyle(fontSize: 11, color: c.textSecondary, fontWeight: FontWeight.w500)),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('Ajouter',
+                    maxLines: 1, style: TextStyle(fontSize: 11, color: c.textSecondary, fontWeight: FontWeight.w500)),
+              ),
+            ),
           ],
         ),
       ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -94,17 +95,21 @@ class Api {
     return {
       'Authorization': 'Bearer $token',
       'X-User-UID': u.uid,
-      'X-User-Name': _headerSafe(u.displayName ?? ''),
-      'X-User-Avatar': u.photoURL ?? '',
-      'X-User-Email': u.email ?? '',
+      'X-User-Name': headerSafe(u.displayName ?? ''),
+      'X-User-Avatar': headerSafe(u.photoURL ?? ''),
+      'X-User-Email': headerSafe(u.email ?? ''),
       // Le serveur, en UTC, compte « aujourd'hui » comme le téléphone.
       'X-TZ-Offset': '${DateTime.now().timeZoneOffset.inMinutes}',
     };
   }
 
-  /// Les en-têtes HTTP n'acceptent que du latin-1 ; RN les envoyait tels quels.
-  static String _headerSafe(String v) =>
-      String.fromCharCodes(v.runes.map((r) => r > 255 ? 0x3F : r));
+  /// dart:io refuse dans un en-tête tout caractère hors ASCII imprimable
+  /// (FormatException : « Démo » ou « Grégoire » faisaient échouer toutes les
+  /// requêtes). Le reste devient « ? » : en production, le serveur lit le nom
+  /// dans le token Firebase, l'en-tête n'est qu'un secours.
+  @visibleForTesting
+  static String headerSafe(String v) =>
+      String.fromCharCodes(v.codeUnits.map((c) => c >= 0x20 && c < 0x7F ? c : 0x3F));
 
   /// Requête brute (statut à examiner par l'appelant). Lève une UserFacingError
   /// en cas de coupure réseau ou de délai dépassé (30 s par défaut).

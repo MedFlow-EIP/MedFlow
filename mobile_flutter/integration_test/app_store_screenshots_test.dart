@@ -1,8 +1,11 @@
 // Captures d'écran de la fiche App Store, prises sur un simulateur iPhone 6,9"
 // par .github/workflows/ios-screenshots.yml (flutter drive), avec le compte de
 // démo et son cours d'exemple : --dart-define=DEMO_EMAIL=… --dart-define=DEMO_PASSWORD=…
+import 'dart:io';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:ionicons/ionicons.dart';
@@ -26,18 +29,35 @@ Future<void> _run(WidgetTester tester, Duration duration) async {
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // flutter_test remplace le client HTTP par un faux qui répond 400 :
+  // ici, l'app doit parler au vrai serveur.
+  HttpOverrides.global = null;
 
   testWidgets('captures App Store', (tester) async {
     expect(_email, isNotEmpty, reason: 'DEMO_EMAIL manquant');
     await markTutorialCompleted();
     app.main();
     await _run(tester, const Duration(seconds: 5));
-    if (FirebaseAuth.instance.currentUser == null) {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(email: _email, password: _password);
+    // Le réseau du simulateur met parfois quelques secondes à répondre après son démarrage.
+    for (var attempt = 1; FirebaseAuth.instance.currentUser == null; attempt++) {
+      try {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(email: _email, password: _password);
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'network-request-failed' || attempt == 6) rethrow;
+        await _run(tester, const Duration(seconds: 10));
+      }
     }
     await _run(tester, const Duration(seconds: 10));
 
+    // Clavier de l'écran de connexion : invisible sur les captures, mais il
+    // réduirait la hauteur de l'app.
+    Future<void> hideKeyboard() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+    }
+
     Future<void> shot(String name, {int seconds = 6}) async {
+      await hideKeyboard();
       await _run(tester, Duration(seconds: seconds));
       await binding.takeScreenshot(name);
     }
@@ -65,7 +85,6 @@ void main() {
     await tester.enterText(input, _question);
     await tester.pump();
     await tester.tap(find.byIcon(Ionicons.arrowForward));
-    FocusManager.instance.primaryFocus?.unfocus();
     await shot('06_assistant', seconds: 40);
   });
 }
