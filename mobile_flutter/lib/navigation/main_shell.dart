@@ -78,9 +78,13 @@ class _MainShellState extends State<MainShell> {
       child: Scaffold(
         backgroundColor: c.background,
         resizeToAvoidBottomInset: false,
+        // Plein écran même quand l'onglet a peu de contenu : sinon la pile prend
+        // la hauteur du contenu et la barre d'onglets remonte au milieu.
         body: Stack(
+          fit: StackFit.expand,
           children: [
             IndexedStack(
+              sizing: StackFit.expand,
               index: _tabs.indexWhere((t) => t.route == selected),
               children: [
                 for (final t in _tabs)
