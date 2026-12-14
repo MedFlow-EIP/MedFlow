@@ -91,6 +91,14 @@ docker compose pull caddy || warn "Image Caddy non récupérée (non bloquant)."
 info "Redémarrage des conteneurs..."
 docker compose up -d
 
+# Caddy ne relit pas son Caddyfile tout seul, et git pull remplace le fichier
+# (nouvel inode) : le conteneur garde l'ancienne version montée. On le recrée
+# quand sa config diffère de celle du dépôt (certificats gardés dans caddy_data).
+if ! docker compose exec -T caddy cat /etc/caddy/Caddyfile 2>/dev/null | cmp -s - Caddyfile; then
+  info "Caddyfile modifié : recréation de Caddy..."
+  docker compose up -d --force-recreate --no-deps caddy
+fi
+
 # --- 5. Vérifie que Firebase s'est bien initialisé, sans erreur aud -----
 
 info "Attente du démarrage du backend..."
