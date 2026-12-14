@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from 'r
 import RenderHTML from 'react-native-render-html';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../../theme/ThemeContext';
+import { sanitizeSummary } from '../../utils/revisionSheet';
 import type { ThemeColors } from '../../theme/colors';
 
 // Blocs partagés par « Contenu généré » (UploadCourseScreen) et la fiche du
@@ -62,7 +63,7 @@ export function SummaryCard({ html }: { html: string }) {
     <View style={[styles.summaryCard, startsWithHeading && { paddingTop: 0 }]}>
       <RenderHTML
         contentWidth={width - 80}
-        source={{ html: html || '' }}
+        source={{ html: sanitizeSummary(html || '') }}
         baseStyle={{ color: colors.textPrimary, fontSize: 16, lineHeight: 25 }}
         tagsStyles={{
           h1: heading,

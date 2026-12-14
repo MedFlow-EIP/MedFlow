@@ -15,6 +15,7 @@ from middleware.ai_quota import consume_ai_quota
 from middleware.auth import build_user_response, require_auth
 from services.ai.base import QUIZ_DIFFICULTY
 from services.demo_course import DEMO_COURSE, DEMO_COURSE_ID
+from services.html_safe import sanitize_summary
 from services.documents import (
     DOCUMENT_TYPES,
     IMAGE_EXTENSIONS,
@@ -50,7 +51,7 @@ def _course_to_response(course) -> dict:
     data = asdict(course)
     data["flashcards"] = course.flashcards
     data["quiz"] = course.quiz
-    data["summary"] = course.summary
+    data["summary"] = sanitize_summary(course.summary)
     return data
 
 
@@ -355,7 +356,11 @@ def _generate_course(app, uid: str, job: dict) -> dict:
     quiz = _clean_quiz(results["quiz"])
     if not flashcards and not quiz:
         # Rien d'exploitable : on n'enregistre pas un cours vide.
-        raise GenerationError("La génération a échoué. Réessaie dans un instant.", 502)
+        raise GenerationError(
+            "Aucun cours n'a pu être créé : le document ne semble pas porter sur la médecine ou la santé, "
+            "ou son contenu est inexploitable. Essaie un cours de médecine ou réessaie dans un instant.",
+            502,
+        )
 
     replace_id = job["replace_id"]
     course_id = replace_id or _new_course_id(app.db, uid, filename)
@@ -363,7 +368,7 @@ def _generate_course(app, uid: str, job: dict) -> dict:
         "id": course_id,
         "nom": (results["nom"] or os.path.splitext(filename)[0])[:MAX_COURSE_NAME_CHARS],
         "flashcards": flashcards,
-        "summary": results["summary"],
+        "summary": sanitize_summary(results["summary"]),
         "quiz": quiz,
         "sessions": 0,
         "source_hash": job["source_hash"],

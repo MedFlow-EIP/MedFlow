@@ -6,6 +6,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 
 jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
@@ -147,7 +148,7 @@ describe('scheduleRevisionReminder', () => {
 
     const call = mockedNotifications.scheduleNotificationAsync.mock.calls[0][0];
     // 7h -> 9h le même jour = 2h = 7200s
-    expect(call.trigger).toEqual({ seconds: 7200 });
+    expect(call.trigger).toEqual({ type: 'timeInterval', seconds: 7200 });
   });
 
   it('planifie pour demain si 9h est déjà passé', async () => {
@@ -159,7 +160,7 @@ describe('scheduleRevisionReminder', () => {
 
     const call = mockedNotifications.scheduleNotificationAsync.mock.calls[0][0];
     // 14h -> 9h le lendemain = 19h = 68400s
-    expect(call.trigger).toEqual({ seconds: 68400 });
+    expect(call.trigger).toEqual({ type: 'timeInterval', seconds: 68400 });
   });
 
   it('ne replanifie pas si le nombre de cartes dues est identique au dernier appel', async () => {

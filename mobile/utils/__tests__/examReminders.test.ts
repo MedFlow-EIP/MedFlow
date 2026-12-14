@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { countdownLabel, reminderDate, syncExamReminders } from '../examReminders';
 
 jest.mock('expo-notifications', () => ({
+  SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval' },
   setNotificationHandler: jest.fn(),
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),

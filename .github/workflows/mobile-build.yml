@@ -131,6 +131,7 @@ jobs:
       # Une seule release « apk-latest », remplacée à chaque build : le lien
       # de téléchargement ne change jamais (pratique depuis le téléphone).
       - name: Publish as the latest APK
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
