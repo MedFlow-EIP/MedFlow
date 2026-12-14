@@ -5,21 +5,53 @@ import 'package:ionicons/ionicons.dart';
 import '../../theme/theme_controller.dart';
 import '../ui.dart';
 
+/// Compte dont l'email vient d'être vérifié depuis un bandeau : les autres
+/// bandeaux ouverts (accueil, chat) se masquent aussitôt.
+final _verifiedUid = ValueNotifier<String?>(null);
+
 /// Rappel affiché tant que l'email du compte (email + mot de passe) n'est
 /// pas vérifié : l'assistant IA et la génération de cours en dépendent.
 class EmailVerificationBanner extends StatefulWidget {
   /// Écart au-dessus du bandeau, appliqué seulement quand il s'affiche.
   final EdgeInsetsGeometry margin;
-  const EmailVerificationBanner({super.key, this.margin = EdgeInsets.zero});
+
+  /// Appelé quand « J'ai vérifié » confirme la vérification (jeton déjà rafraîchi).
+  final VoidCallback? onVerified;
+
+  /// Affiché à la place du bandeau quand il n'y a rien à vérifier
+  /// (email déjà vérifié, compte sans email).
+  final Widget fallback;
+
+  const EmailVerificationBanner({
+    super.key,
+    this.margin = EdgeInsets.zero,
+    this.onVerified,
+    this.fallback = const SizedBox.shrink(),
+  });
 
   @override
   State<EmailVerificationBanner> createState() => _EmailVerificationBannerState();
 }
 
 class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
-  late bool _verified = FirebaseAuth.instance.currentUser?.emailVerified ?? false;
   String? _busy; // 'send' | 'check'
   String? _info;
+
+  @override
+  void initState() {
+    super.initState();
+    _verifiedUid.addListener(_onVerifiedElsewhere);
+  }
+
+  @override
+  void dispose() {
+    _verifiedUid.removeListener(_onVerifiedElsewhere);
+    super.dispose();
+  }
+
+  void _onVerifiedElsewhere() {
+    if (mounted) setState(() {});
+  }
 
   Future<void> _resend(User user) async {
     setState(() => _busy = 'send');
@@ -47,7 +79,8 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
       if (current != null && current.emailVerified) {
         // Nouveau token : le serveur doit voir email_verified=true tout de suite.
         await current.getIdToken(true);
-        if (mounted) setState(() => _verified = true);
+        _verifiedUid.value = current.uid;
+        widget.onVerified?.call();
       } else {
         if (mounted) setState(() => _info = 'Pas encore vérifié : clique sur le lien reçu par email.');
       }
@@ -62,7 +95,9 @@ class _EmailVerificationBannerState extends State<EmailVerificationBanner> {
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
     final email = user?.email;
-    if (user == null || _verified || email == null || email.isEmpty) return const SizedBox.shrink();
+    if (user == null || email == null || email.isEmpty || user.emailVerified || _verifiedUid.value == user.uid) {
+      return widget.fallback;
+    }
     final c = context.colors;
     final busy = _busy != null;
 

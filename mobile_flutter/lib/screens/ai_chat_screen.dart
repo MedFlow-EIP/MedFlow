@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_tts/flutter_tts.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:ionicons/ionicons.dart';
 
@@ -25,6 +26,7 @@ import '../utils/voice_dictation.dart';
 import '../widgets/chat/chat_diagram.dart';
 import '../widgets/chat/chat_markdown.dart';
 import '../widgets/chat/flashcards_from_chat_sheet.dart';
+import '../widgets/home/email_verification_banner.dart';
 import '../widgets/insets.dart';
 import '../widgets/report_error_sheet.dart';
 import '../widgets/ui.dart';
@@ -63,7 +65,17 @@ class _Message {
 
   /// Réponse non obtenue (réseau, quota…) : affichée en erreur avec « Réessayer ».
   final bool error;
-  const _Message({required this.type, required this.text, this.attachments, required this.timestamp, this.error = false});
+
+  /// Code d'erreur du serveur (ex. email_not_verified), pour proposer la bonne action.
+  final String? code;
+  const _Message({
+    required this.type,
+    required this.text,
+    this.attachments,
+    required this.timestamp,
+    this.error = false,
+    this.code,
+  });
 
   factory _Message.fromJson(Map json) => _Message(
         type: json['type'] == 'user' ? 'user' : 'ai',
@@ -73,6 +85,7 @@ class _Message {
             : null,
         timestamp: json['timestamp'] is num ? (json['timestamp'] as num).toInt() : DateTime.now().millisecondsSinceEpoch,
         error: json['error'] == true,
+        code: json['code'] is String ? json['code'] as String : null,
       );
 
   Map<String, dynamic> toJson() => {
@@ -81,6 +94,7 @@ class _Message {
         if (attachments != null) 'attachments': [for (final a in attachments!) a.toJson()],
         'timestamp': timestamp,
         if (error) 'error': true,
+        if (code != null) 'code': code,
       };
 }
 
@@ -134,7 +148,8 @@ class _AIResult {
   final String? conversationId;
   final String? title;
   final bool error;
-  const _AIResult(this.response, {this.conversationId, this.title, this.error = false});
+  final String? code;
+  const _AIResult(this.response, {this.conversationId, this.title, this.error = false, this.code});
 }
 
 // Mêmes limites que le backend (/chat).
@@ -466,20 +481,28 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
             'data': base64Encode(await File(f.uri).readAsBytes()),
           }));
 
-      final response = await Api.post(
-        '/chat',
-        {
-          'message': message,
-          if (serverId != null) 'conversation_id': serverId,
-          'attachments': attachmentsPayload,
-        },
-        _chatTimeout,
-      );
+      Future<http.Response> post() => Api.post(
+            '/chat',
+            {
+              'message': message,
+              if (serverId != null) 'conversation_id': serverId,
+              'attachments': attachmentsPayload,
+            },
+            _chatTimeout,
+          );
 
-      final data = decodeBody(response);
+      var response = await post();
+      var data = decodeBody(response);
+      // Email vérifié depuis la dernière connexion mais jeton encore ancien :
+      // on rafraîchit le jeton et on renvoie la question une fois.
+      if (_errorCode(data) == 'email_not_verified' && await _refreshIfVerified()) {
+        response = await post();
+        data = decodeBody(response);
+      }
+
       final ok = response.statusCode >= 200 && response.statusCode < 300;
       if (!ok || data is! Map || data['response'] is! String) {
-        return _AIResult(httpErrorMessage(response.statusCode, data, fallback), error: true);
+        return _AIResult(httpErrorMessage(response.statusCode, data, fallback), error: true, code: _errorCode(data));
       }
 
       final title = data['title'];
@@ -491,6 +514,23 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
     } catch (error) {
       debugPrint('Erreur AI: $error');
       return _AIResult(errorMessage(error, fallback), error: true);
+    }
+  }
+
+  static String? _errorCode(dynamic data) => data is Map && data['code'] is String ? data['code'] as String : null;
+
+  /// Recharge le compte : true si l'email est maintenant vérifié (jeton rafraîchi).
+  Future<bool> _refreshIfVerified() async {
+    try {
+      final user = Api.currentUser;
+      if (user == null) return false;
+      await user.reload();
+      final current = Api.currentUser;
+      if (current == null || !current.emailVerified) return false;
+      await current.getIdToken(true);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -534,7 +574,8 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
 
       setState(() => _pendingConvs.remove(convId));
 
-      final aiMessage = _Message(type: 'ai', text: result.response, timestamp: _now(), error: result.error);
+      final aiMessage =
+          _Message(type: 'ai', text: result.response, timestamp: _now(), error: result.error, code: result.code);
 
       _setConversations([
         for (final c in _conversations)
@@ -1190,12 +1231,19 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
       padding = const EdgeInsets.all(16);
     }
 
-    final bubble = Container(
+    final needsVerification = isAi && message.error && message.code == 'email_not_verified';
+    final isLast = index == count - 1;
+    Widget bubble = Container(
       constraints: isUser ? BoxConstraints(maxWidth: contentWidth * 0.8) : null,
       padding: padding,
       decoration: decoration,
       child: _bubbleContent(c, message, bubbleWidth),
     );
+    // Email à vérifier : les boutons pour le faire, directement dans la conversation.
+    // Une fois vérifié, la question est renvoyée toute seule.
+    if (needsVerification) {
+      bubble = EmailVerificationBanner(onVerified: isLast ? _retryLastMessage : null, fallback: bubble);
+    }
 
     return _FadeIn(
       key: ValueKey(index),
@@ -1204,7 +1252,7 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
         crossAxisAlignment: isUser ? CrossAxisAlignment.end : CrossAxisAlignment.stretch,
         children: [
           bubble,
-          if (isAi && message.error && index == count - 1) ...[
+          if (isAi && message.error && isLast && !needsVerification) ...[
             const SizedBox(height: 4),
             _messageAction(
               c,
@@ -1506,6 +1554,9 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
                           keyboardType: TextInputType.multiline,
                           textInputAction: TextInputAction.newline,
                           inputFormatters: [LengthLimitingTextInputFormatter(2000)],
+                          // iOS n'a pas de touche pour baisser le clavier : toucher en dehors
+                          // de la zone de saisie le ferme (la barre d'onglets redevient visible).
+                          onTapOutside: (_) => _inputFocus.unfocus(),
                           style: TextStyle(fontSize: 16, color: c.textPrimary),
                           decoration: InputDecoration(
                             isDense: true,
@@ -1649,6 +1700,9 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
                         behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
                         child: SingleChildScrollView(
                           controller: _scroll,
+                          // Glisser la conversation baisse le clavier, même quand elle est courte.
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1676,8 +1730,10 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
           ),
 
           // Input area
+          // Toute la zone de saisie (joindre, dicter, envoyer) compte comme « dans » le champ :
+          // ces boutons ne ferment pas le clavier.
           if (_currentConvId != null)
-            Positioned(left: 20, right: 20, bottom: inputBottom, child: _inputArea(c)),
+            Positioned(left: 20, right: 20, bottom: inputBottom, child: TextFieldTapRegion(child: _inputArea(c))),
 
           Positioned(
             left: 16,
