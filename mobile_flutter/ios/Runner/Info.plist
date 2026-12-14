@@ -45,6 +45,10 @@
 	<string>MedFlow accède à tes photos pour importer un cours ou changer ton avatar.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>MedFlow utilise le micro pour dicter tes questions à l’assistant.</string>
+	<!-- Jamais demandé : file_picker embarque le sélecteur de musique, et App Store
+	     Connect refuse le build (ITMS-90683) si cette phrase manque. -->
+	<key>NSAppleMusicUsageDescription</key>
+	<string>MedFlow n’accède à ta bibliothèque musicale que si tu choisis d’y importer un fichier.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>
