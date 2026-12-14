@@ -20,6 +20,7 @@ import '../utils/tutorial.dart';
 import '../widgets/account/delete_account_sheet.dart';
 import '../widgets/account/time_picker_sheet.dart';
 import '../widgets/insets.dart';
+import '../widgets/social/user_actions_sheet.dart';
 import '../widgets/ui.dart';
 
 // Copie de components/screens/SettingsScreen.tsx.
@@ -954,6 +955,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   )
                 : null,
           ),
+        ),
+        _row(
+          icon: Ionicons.banOutline,
+          tint: c.tintPrimary,
+          iconColor: c.primaryDark,
+          title: 'Utilisateurs bloqués',
+          subtitle: 'Voir et débloquer les comptes que tu as bloqués',
+          onPress: () => showBlockedUsersSheet(context),
         ),
       ]),
 

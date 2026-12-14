@@ -15,6 +15,7 @@ import '../widgets/insets.dart';
 import '../widgets/social/avatar_bubble.dart';
 import '../widgets/social/challenge_create_sheet.dart';
 import '../widgets/social/challenge_section.dart';
+import '../widgets/social/user_actions_sheet.dart';
 import '../widgets/ui.dart';
 
 // Recherche : {uid, displayName, avatarUrl, friendshipStatus: none|friends|request_sent|request_received}
@@ -149,6 +150,15 @@ class _FriendsScreenState extends State<FriendsScreen> with FocusRefresh<Friends
     ]);
   }
 
+  /// Personne bloquée : elle disparaît des listes et de la recherche.
+  void _onBlocked() {
+    _loadAll();
+    _runSearch(_query);
+  }
+
+  Widget _more(Map<String, dynamic> person, {VoidCallback? onRemoveFriend}) =>
+      UserMoreButton(person: person, onRemoveFriend: onRemoveFriend, onBlocked: _onBlocked);
+
   void _openChallenge(Map<String, dynamic> friend) {
     showChallengeCreateSheet(
       context,
@@ -174,7 +184,7 @@ class _FriendsScreenState extends State<FriendsScreen> with FocusRefresh<Friends
         padding: EdgeInsets.fromLTRB(16, 8, 16, insets.bottom + 16),
         children: [
           if (_searchResults.isEmpty && !_searching) _emptyText(c, 'Aucun résultat'),
-          for (final item in _searchResults) _row(c, item, trailing: [_searchButton(c, item)]),
+          for (final item in _searchResults) _row(c, item, trailing: [_searchButton(c, item), _more(item)]),
         ],
       );
     } else if (_loading) {
@@ -209,11 +219,12 @@ class _FriendsScreenState extends State<FriendsScreen> with FocusRefresh<Friends
                       ),
                     ],
                   ),
+                  _more(r),
                 ]),
             ]),
           if (_sent.isNotEmpty)
             _section(c, 'Demandes envoyées', [
-              for (final s in _sent) _row(c, s, trailing: [_statusPill(c, 'En attente')]),
+              for (final s in _sent) _row(c, s, trailing: [_statusPill(c, 'En attente'), _more(s)]),
             ]),
           ChallengeSection(refreshKey: _challengesKey),
           _section(c, 'Tes amis ${_friends.isNotEmpty ? '(${_friends.length})' : ''}', [
@@ -246,15 +257,8 @@ class _FriendsScreenState extends State<FriendsScreen> with FocusRefresh<Friends
                         ),
                       ),
                     ),
-                    Tappable(
-                      onTap: () => _confirmRemoveFriend('${f['uid']}', '${f['displayName']}'),
-                      semanticLabel: 'Retirer ${f['displayName']} de tes amis',
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Icon(Ionicons.personRemoveOutline, size: 20, color: c.danger),
-                      ),
-                    ),
+                    // Retirer, signaler, bloquer.
+                    _more(f, onRemoveFriend: () => _confirmRemoveFriend('${f['uid']}', '${f['displayName']}')),
                   ],
                 ),
           ]),
@@ -399,7 +403,7 @@ class _FriendsScreenState extends State<FriendsScreen> with FocusRefresh<Friends
               ],
             ),
           ),
-          for (final t in trailing) ...[const SizedBox(width: 12), t],
+          for (final t in trailing) ...[SizedBox(width: t is UserMoreButton ? 4 : 12), t],
         ],
       ),
     );

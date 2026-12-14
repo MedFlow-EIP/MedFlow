@@ -133,6 +133,14 @@ BADGE_CATALOG: List[Dict] = [
 ]
 
 
+# Condition SQL sur user_stats.uid : ni bloqué par le lecteur, ni l'ayant bloqué.
+# Paramètres : (viewer_uid, viewer_uid).
+_NOT_BLOCKED_SQL = (
+    "uid NOT IN (SELECT blocked_uid FROM user_blocks WHERE blocker_uid = ?) "
+    "AND uid NOT IN (SELECT blocker_uid FROM user_blocks WHERE blocked_uid = ?)"
+)
+
+
 def _escape_like(text: str) -> str:
     """Neutralise % et _ : « % » ne doit pas permettre de lister tous les comptes."""
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
@@ -705,6 +713,37 @@ class Database:
                 """
             )
 
+            # Utilisateurs bloqués : chacun disparaît de la recherche et du
+            # classement de l'autre, sans amitié ni demande possible entre eux.
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_blocks (
+                    blocker_uid TEXT NOT NULL,
+                    blocked_uid TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    PRIMARY KEY (blocker_uid, blocked_uid)
+                )
+                """
+            )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_user_blocks_blocked ON user_blocks(blocked_uid)")
+
+            # Signalements d'un utilisateur (nom, photo, comportement), à traiter
+            # par l'équipe : exigence de l'App Store pour les fonctions sociales.
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_reports (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    reporter_uid TEXT NOT NULL,
+                    reported_uid TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    comment TEXT,
+                    reported_name TEXT,
+                    reported_avatar_url TEXT,
+                    created_at TEXT NOT NULL
+                )
+                """
+            )
+
             # Quêtes (F58) : une récompense par quête et par période (jour / semaine).
             conn.execute(
                 """
@@ -1144,17 +1183,19 @@ class Database:
                 (uid, avatar_url),
             )
 
-    def get_leaderboard(self, limit: int = 20) -> List[Dict]:
-        """Classement des utilisateurs par XP décroissant."""
+    def get_leaderboard(self, limit: int = 20, viewer_uid: str | None = None) -> List[Dict]:
+        """Classement des utilisateurs par XP décroissant (sans les comptes
+        bloqués par viewer_uid, ni ceux qui l'ont bloqué)."""
         with self.connection() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT uid, display_name, avatar_url, xp, streak
                 FROM user_stats
+                WHERE {_NOT_BLOCKED_SQL}
                 ORDER BY xp DESC, uid ASC
                 LIMIT ?
                 """,
-                (limit,),
+                (viewer_uid or "", viewer_uid or "", limit),
             ).fetchall()
 
         return [
@@ -1199,10 +1240,11 @@ class Database:
 
         with self.connection() as conn:
             rows = conn.execute(
-                """
+                f"""
                 SELECT uid, display_name, avatar_url
                 FROM user_stats
                 WHERE uid != ?
+                  AND {_NOT_BLOCKED_SQL}
                   AND (
                     (display_name IS NOT NULL AND display_name LIKE ? ESCAPE '\\')
                     OR (email IS NOT NULL AND email = ?)
@@ -1210,7 +1252,7 @@ class Database:
                 ORDER BY display_name ASC
                 LIMIT ?
                 """,
-                (exclude_uid, f"%{_escape_like(query)}%", query.lower(), limit),
+                (exclude_uid, exclude_uid, exclude_uid, f"%{_escape_like(query)}%", query.lower(), limit),
             ).fetchall()
 
         results = []
@@ -1310,6 +1352,96 @@ class Database:
                 """,
                 (uid, other_uid, other_uid, uid),
             )
+
+    # -----------------------------------------------------------------
+    # Blocage et signalement d'utilisateurs
+    # -----------------------------------------------------------------
+
+    def block_user(self, uid: str, other_uid: str) -> None:
+        """uid bloque other_uid : amitié, demandes et défis entre eux supprimés."""
+        if uid == other_uid:
+            raise ValueError("Impossible de se bloquer soi-même")
+        with self.transaction() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO user_blocks (blocker_uid, blocked_uid, created_at) VALUES (?, ?, ?)",
+                (uid, other_uid, datetime.now(timezone.utc).isoformat()),
+            )
+            conn.execute(
+                """
+                DELETE FROM friendships
+                WHERE (requester_uid=? AND addressee_uid=?)
+                   OR (requester_uid=? AND addressee_uid=?)
+                """,
+                (uid, other_uid, other_uid, uid),
+            )
+            conn.execute(
+                """
+                DELETE FROM challenges
+                WHERE (challenger_uid=? AND opponent_uid=?)
+                   OR (challenger_uid=? AND opponent_uid=?)
+                """,
+                (uid, other_uid, other_uid, uid),
+            )
+
+    def unblock_user(self, uid: str, other_uid: str) -> None:
+        with self.transaction() as conn:
+            conn.execute("DELETE FROM user_blocks WHERE blocker_uid=? AND blocked_uid=?", (uid, other_uid))
+
+    def has_blocked(self, uid: str, other_uid: str) -> bool:
+        """True si uid a bloqué other_uid."""
+        with self.connection() as conn:
+            return conn.execute(
+                "SELECT 1 FROM user_blocks WHERE blocker_uid=? AND blocked_uid=?", (uid, other_uid)
+            ).fetchone() is not None
+
+    def get_blocked_users(self, uid: str) -> List[Dict]:
+        """Comptes bloqués par uid, du plus récent au plus ancien."""
+        with self.connection() as conn:
+            rows = conn.execute(
+                """
+                SELECT b.blocked_uid AS uid, s.display_name, s.avatar_url
+                FROM user_blocks b
+                LEFT JOIN user_stats s ON s.uid = b.blocked_uid
+                WHERE b.blocker_uid = ?
+                ORDER BY b.created_at DESC
+                """,
+                (uid,),
+            ).fetchall()
+        return [
+            {"uid": r["uid"], "displayName": r["display_name"] or "Utilisateur", "avatarUrl": r["avatar_url"]}
+            for r in rows
+        ]
+
+    def save_user_report(self, reporter_uid: str, reported_uid: str, reason: str, comment: str = "") -> int:
+        """Enregistre un signalement, avec le nom et la photo du compte au
+        moment du signalement (ils peuvent changer ensuite)."""
+        with self.transaction() as conn:
+            profile = conn.execute(
+                "SELECT display_name, avatar_url FROM user_stats WHERE uid=?", (reported_uid,)
+            ).fetchone()
+            cur = conn.execute(
+                """
+                INSERT INTO user_reports
+                    (reporter_uid, reported_uid, reason, comment, reported_name, reported_avatar_url, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    reporter_uid,
+                    reported_uid,
+                    reason,
+                    comment,
+                    profile["display_name"] if profile else None,
+                    profile["avatar_url"] if profile else None,
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+            return cur.lastrowid
+
+    def count_recent_user_reports(self, reporter_uid: str, since: str) -> int:
+        with self.connection() as conn:
+            return conn.execute(
+                "SELECT COUNT(*) FROM user_reports WHERE reporter_uid=? AND created_at>=?", (reporter_uid, since)
+            ).fetchone()[0]
 
     def get_friends(self, uid: str) -> List[Dict]:
         """Liste des amis confirmés, avec leurs stats."""
@@ -2728,6 +2860,10 @@ class Database:
                 "DELETE FROM challenges WHERE challenger_uid = ? OR opponent_uid = ?",
                 (uid, uid),
             )
+            conn.execute("DELETE FROM user_blocks WHERE blocker_uid = ? OR blocked_uid = ?", (uid, uid))
+            # Les signalements faits par ce compte partent avec lui ; ceux qui le
+            # visent aussi (son nom et sa photo y sont copiés).
+            conn.execute("DELETE FROM user_reports WHERE reporter_uid = ? OR reported_uid = ?", (uid, uid))
             tables = [
                 row["name"]
                 for row in conn.execute(

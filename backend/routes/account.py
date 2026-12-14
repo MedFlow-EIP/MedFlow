@@ -84,7 +84,7 @@ def get_leaderboard():
         limit = request.args.get("limit", default=20, type=int)
         limit = max(1, min(limit, 100))
 
-        entries = db.get_leaderboard(limit=limit)
+        entries = db.get_leaderboard(limit=limit, viewer_uid=g.uid)
         your_rank = db.get_user_rank(g.uid)
 
         return jsonify({

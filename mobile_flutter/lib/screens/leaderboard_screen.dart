@@ -7,6 +7,7 @@ import '../theme/colors.dart';
 import '../theme/theme_controller.dart';
 import '../widgets/insets.dart';
 import '../widgets/social/avatar_bubble.dart';
+import '../widgets/social/user_actions_sheet.dart';
 import '../widgets/ui.dart';
 
 // Entrée du classement : {uid, displayName, avatarUrl, xp, streak}
@@ -244,8 +245,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with FocusRefresh
     final isYou = item['uid'] == _yourUid;
     final name = '${item['displayName']}';
 
-    return Semantics(
+    final row = Semantics(
       label: '${position}e : $name${isYou ? ' (toi)' : ''}, ${item['xp']} XP, série de ${item['streak']} jours',
+      hint: isYou ? null : 'Signaler ou bloquer',
       excludeSemantics: true,
       child: Container(
         margin: const EdgeInsets.only(bottom: 8),
@@ -295,6 +297,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> with FocusRefresh
           ],
         ),
       ),
+    );
+    if (isYou) return row;
+    // Un autre compte : le toucher propose de le signaler ou de le bloquer.
+    return Tappable(
+      onTap: () => showUserActionsSheet(context, person: item, onBlocked: () => _load(_mode)),
+      child: row,
     );
   }
 
