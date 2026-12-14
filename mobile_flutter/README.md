@@ -27,7 +27,7 @@ Le workflow « iOS TestFlight » (`.github/workflows/ios-testflight.yml`) compil
    Le script déclare l'identifiant de l'app (avec les push), crée le certificat « Apple Distribution » et le profil App Store, et remplit les secrets du workflow. La clé privée du certificat reste dans `~/.medflow-ios`. Le relancer quand le profil expire (1 an).
 4. **App dans App Store Connect** : Apps → « + » → Nouvelle app → iOS, nom (unique sur l'App Store), langue français, identifiant de lot `com.wavitooo.medflowlearning`, SKU au choix. Relancer l'étape 3 ensuite enregistre son Apple ID (variable `IOS_APP_STORE_ID`, pour l'envoi de secours).
 
-Puis, à chaque version à tester : `git tag ios-v0.1.0-1 && git push origin ios-v0.1.0-1` (ou Actions → iOS TestFlight → Run workflow, une fois le workflow sur `main`). Le numéro de build est celui du lancement ; le build apparaît dans App Store Connect → TestFlight après 5 à 30 minutes de traitement par Apple.
+Puis, à chaque version à tester (la version vient de `pubspec.yaml`) : `git tag ios-v1.0.0-1 && git push origin ios-v1.0.0-1` (ou Actions → iOS TestFlight → Run workflow, une fois le workflow sur `main`). Le numéro de build est celui du lancement ; le build apparaît dans App Store Connect → TestFlight après 5 à 30 minutes de traitement par Apple.
 
 **Testeurs** : les membres de l'équipe App Store Connect (*testeurs internes*, 100 au plus) installent tout de suite via l'app TestFlight. Pour d'autres personnes (*testeurs externes*, lien public possible), le premier build passe la *Beta App Review* d'Apple (environ 24 h) : remplir dans TestFlight → Informations de test une description, un email de retour et un **compte de démonstration** (email + mot de passe, email vérifié) pour que l'IA soit utilisable.
 

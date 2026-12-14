@@ -15,7 +15,7 @@ name: iOS TestFlight
 #   APP_STORE_CONNECT_PRIVATE_KEY  contenu du fichier AuthKey_<KEY_ID>.p8
 # Variable, facultative : IOS_APP_STORE_ID (Apple ID de l'app), pour l'envoi de secours par altool.
 #
-# Lancement : pousser un tag « ios-v… » (git tag ios-v0.1.0-1 && git push origin ios-v0.1.0-1),
+# Lancement : pousser un tag « ios-v… » (git tag ios-v1.0.0-1 && git push origin ios-v1.0.0-1),
 # ou Actions > iOS TestFlight > Run workflow une fois ce fichier sur main.
 
 on:

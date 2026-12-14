@@ -136,8 +136,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
               style: TextStyle(fontSize: 13, height: 19 / 13, color: c.textSecondary),
               children: [
                 const TextSpan(
-                  text: 'En créant un compte, tu acceptes que tes cours soient traités par une IA pour générer '
-                      'tes révisions. MedFlow ne remplace pas un avis médical. ',
+                  text: 'En créant un compte, tu acceptes que tes cours, tes questions et tes pièces jointes soient '
+                      'envoyés à l’IA de Google (Vertex AI, Gemini) pour générer tes révisions et les réponses du '
+                      'chat. MedFlow ne remplace pas un avis médical. ',
                 ),
                 TextSpan(
                   text: 'En savoir plus',
