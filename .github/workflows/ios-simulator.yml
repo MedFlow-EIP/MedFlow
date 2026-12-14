@@ -25,7 +25,8 @@ concurrency:
 
 jobs:
   simulator:
-    runs-on: macos-latest
+    # Xcode 26 (SDK iOS 26), comme le build TestFlight.
+    runs-on: macos-26
     timeout-minutes: 45
     defaults:
       run:
