@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medflow — Politique de confidentialité</title>
+    <meta name="description" content="Les données que l'application Medflow collecte, pourquoi, avec qui elles sont partagées et comment les exporter ou les supprimer." />
+    <link rel="icon" type="image/x-icon" href="/images/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #14be97;
+            --teal-deep: #0a5f4d;
+            --navy: #0c2437;
+            --muted: #5b7484;
+            --paper: #f5fbf9;
+            --line: #dde9e5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--navy);
+            background: var(--paper);
+            line-height: 1.65;
+            font-size: 1.02rem;
+        }
+        a { color: var(--teal-deep); font-weight: 700; }
+        header {
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+        }
+        header .inner, main {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        header .inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 68px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--navy);
+            text-decoration: none;
+        }
+        .brand img { width: 34px; height: 34px; }
+        main { padding-top: 40px; padding-bottom: 64px; }
+        h1, h2 { font-family: 'Baloo 2', sans-serif; line-height: 1.2; }
+        h1 { font-size: 2.2rem; margin: 0 0 6px; }
+        h2 { font-size: 1.35rem; margin: 36px 0 8px; }
+        .updated { color: var(--muted); margin: 0 0 24px; }
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 6px 22px;
+        }
+        ul { padding-left: 1.2em; }
+        li { margin: 6px 0; }
+        footer {
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            text-align: center;
+            padding: 24px;
+            font-size: 0.92rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="inner">
+            <a href="./" class="brand"><img src="/images/logo-green.png" alt="" /> Medflow</a>
+            <a href="./">Retour au site</a>
+        </div>
+    </header>
+
+    <main>
+        <h1>Politique de confidentialité</h1>
+        <p class="updated">Application Medflow (iPhone et Android) — mise à jour le 14 décembre 2026</p>
+
+        <div class="card">
+            <p>Medflow est une application de révision pour les étudiants en médecine. Cette page explique quelles données l'application collecte, pourquoi, avec qui elles sont partagées et comment les récupérer ou les effacer. Medflow n'affiche aucune publicité, ne vend aucune donnée et ne te suit pas d'une application à l'autre.</p>
+            <p>Responsable du traitement : l'équipe Medflow, joignable à <a href="mailto:medflow.app.contact@gmail.com">medflow.app.contact@gmail.com</a>.</p>
+        </div>
+
+        <h2>Les données que nous gardons</h2>
+        <ul>
+            <li><strong>Ton compte</strong> : adresse email, nom affiché et photo de profil. La connexion est gérée par Firebase Authentication (Google).</li>
+            <li><strong>Tes cours</strong> : les documents que tu importes et les révisions générées à partir d'eux (résumés, cartes, questions, cas cliniques).</li>
+            <li><strong>Ta progression</strong> : réponses, série de jours, XP, badges, examens blancs, amis et défis.</li>
+            <li><strong>Tes conversations</strong> avec l'assistant IA.</li>
+            <li><strong>Des données d'usage</strong> : écrans ouverts et étapes comme un import ou une révision, analysées sans ton nom pour améliorer l'application.</li>
+            <li><strong>Ton jeton de notification</strong>, seulement si tu acceptes les notifications.</li>
+            <li><strong>Les signalements</strong> que tu envoies, sur un contenu ou sur un autre utilisateur.</li>
+        </ul>
+
+        <h2>Ce que les autres utilisateurs voient</h2>
+        <p>Ton nom affiché, ta photo de profil, ton XP et ta série apparaissent dans la recherche d'amis, le classement et les défis. Ton adresse email n'est jamais montrée : quelqu'un ne peut te trouver par email qu'en tapant ton adresse exacte.</p>
+
+        <h2>Traitement par l'intelligence artificielle</h2>
+        <p>Pour générer tes révisions et répondre dans le chat, le texte de tes cours, tes questions et tes pièces jointes sont envoyés à <strong>Google Vertex AI (Gemini)</strong>. Tu l'acceptes en créant ton compte. Si tu dictes une question, l'enregistrement de ta voix est envoyé de la même façon pour être retranscrit, puis Medflow ne le garde pas. Ces données peuvent être traitées sur des serveurs de Google situés hors de l'Union européenne, notamment aux États-Unis. Les contenus générés peuvent contenir des erreurs : Medflow ne donne pas d'avis médical.</p>
+
+        <h2>Nos prestataires</h2>
+        <ul>
+            <li><strong>Google Firebase</strong> : connexion à ton compte et notifications (Firebase Cloud Messaging).</li>
+            <li><strong>Google Vertex AI</strong> : génération des révisions et réponses du chat.</li>
+            <li><strong>Expo</strong> : envoi des notifications sur Android.</li>
+            <li><strong>Notre serveur</strong>, loué à un hébergeur, qui stocke les données listées plus haut.</li>
+        </ul>
+        <p>Aucune donnée n'est partagée avec des annonceurs ou des courtiers en données.</p>
+
+        <h2>Durée de conservation</h2>
+        <p>Tes données sont gardées tant que ton compte existe. Quand tu supprimes ton compte, ton profil, tes cours, ta progression, tes conversations, tes amis, tes défis et tes signalements sont effacés.</p>
+
+        <h2>Signalements et blocage</h2>
+        <p>Dans l'application iPhone, depuis l'écran Amis ou le classement, tu peux signaler un utilisateur (nom, photo, harcèlement, spam) et le bloquer : vous ne vous voyez plus dans l'application. L'équipe examine chaque signalement sous 24 heures et peut retirer un contenu ou supprimer un compte qui ne respecte pas les règles. Tu peux débloquer quelqu'un dans Réglages &gt; Utilisateurs bloqués.</p>
+
+        <h2>Tes droits</h2>
+        <ul>
+            <li><strong>Exporter</strong> : Réglages &gt; Exporter mes données te donne un fichier avec toutes tes données.</li>
+            <li><strong>Corriger</strong> : ton nom et ta photo se modifient dans ton compte.</li>
+            <li><strong>Supprimer</strong> : Réglages &gt; Supprimer mon compte efface ton compte et toutes tes données.</li>
+            <li><strong>Nous écrire</strong> pour toute autre demande (accès, opposition, limitation) : <a href="mailto:medflow.app.contact@gmail.com">medflow.app.contact@gmail.com</a>.</li>
+        </ul>
+        <p>Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la CNIL (<a href="https://www.cnil.fr">cnil.fr</a>).</p>
+
+        <h2>Ce site web</h2>
+        <p>Le site compte ses visites avec GoatCounter, sans cookie et sans identifier les visiteurs.</p>
+    </main>
+
+    <footer>&copy; 2026 Medflow — <a href="./">medflow</a></footer>
+</body>
+</html>

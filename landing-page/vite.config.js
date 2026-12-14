@@ -12,6 +12,7 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         livreBlanc: resolve(__dirname, 'livre-blanc.html'),
+        confidentialite: resolve(__dirname, 'confidentialite.html'),
       },
     },
   },

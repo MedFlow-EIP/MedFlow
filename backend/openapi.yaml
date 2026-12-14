@@ -1631,11 +1631,78 @@ paths:
           description: Succès
         '401':
           description: Token manquant ou invalide
+  /api/users/blocked:
+    get:
+      tags:
+      - Amis et classement
+      summary: Comptes bloqués par l'utilisateur.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
   /api/users/search:
     get:
       tags:
       - Amis et classement
       summary: Recherche des utilisateurs par nom, pour les ajouter en ami.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
+  /api/users/{other_uid}/block:
+    delete:
+      tags:
+      - Amis et classement
+      summary: unblock user
+      parameters:
+      - name: other_uid
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
+    post:
+      tags:
+      - Amis et classement
+      summary: 'Bloque un utilisateur : il disparaît de la recherche et du classement,'
+      description: l'amitié, les demandes et les défis en cours avec lui sont supprimés.
+      parameters:
+      - name: other_uid
+        in: path
+        required: true
+        schema:
+          type: string
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
+  /api/users/{other_uid}/report:
+    post:
+      tags:
+      - Amis et classement
+      summary: 'Signale un utilisateur (nom, photo, harcèlement…). Body :'
+      description: '{"reason": "name|photo|harassment|spam|other", "comment": "…", "block": true}.'
+      parameters:
+      - name: other_uid
+        in: path
+        required: true
+        schema:
+          type: string
       security:
       - BearerAuth: []
       responses:

@@ -1,0 +1,233 @@
+name: iOS TestFlight
+
+# Build signé de l'app Flutter (mobile_flutter/) et envoi sur TestFlight, depuis
+# un Mac GitHub : pas besoin de Mac. Mise en place une fois : voir
+# mobile_flutter/README.md, « Publier sur TestFlight » (scripts/ios_signing.py
+# crée le certificat et le profil, et remplit les secrets).
+#
+# Secrets (Settings > Secrets and variables > Actions) :
+#   FLUTTER_ENV_JSON               contenu de mobile_flutter/env.json (clés Firebase de l'app iOS)
+#   IOS_DIST_CERT_P12              certificat « Apple Distribution » + clé privée (.p12 en base64)
+#   IOS_DIST_CERT_PASSWORD         mot de passe du .p12
+#   IOS_PROVISIONING_PROFILE       profil App Store (.mobileprovision en base64)
+#   APP_STORE_CONNECT_KEY_ID       clé API App Store Connect (rôle Admin)
+#   APP_STORE_CONNECT_ISSUER_ID
+#   APP_STORE_CONNECT_PRIVATE_KEY  contenu du fichier AuthKey_<KEY_ID>.p8
+# Variable, facultative : IOS_APP_STORE_ID (Apple ID de l'app), pour l'envoi de secours par altool.
+#
+# Lancement : pousser un tag « ios-v… » (git tag ios-v1.0.0-1 && git push origin ios-v1.0.0-1),
+# ou Actions > iOS TestFlight > Run workflow une fois ce fichier sur main.
+
+on:
+  push:
+    tags: ["ios-v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    # App Store Connect n'accepte que des builds faits avec Xcode 26 ou plus (SDK iOS 26).
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile_flutter
+    env:
+      BUNDLE_ID: com.wavitooo.medflowlearning
+      # Unique à chaque lancement, et croissant : TestFlight refuse deux builds au même numéro.
+      BUILD_NUMBER: ${{ github.run_number }}.${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets and write env.json
+        env:
+          FLUTTER_ENV_JSON: ${{ secrets.FLUTTER_ENV_JSON }}
+          IOS_DIST_CERT_P12: ${{ secrets.IOS_DIST_CERT_P12 }}
+          IOS_DIST_CERT_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          missing=""
+          for s in FLUTTER_ENV_JSON IOS_DIST_CERT_P12 IOS_DIST_CERT_PASSWORD IOS_PROVISIONING_PROFILE \
+                   APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY; do
+            [ -z "${!s}" ] && missing="$missing $s"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets manquants :$missing (voir mobile_flutter/README.md, « Publier sur TestFlight »)"
+            exit 1
+          fi
+          printf '%s\n' "$FLUTTER_ENV_JSON" > env.json
+          for k in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_PROJECT_ID; do
+            if [ -z "$(jq -r --arg k "$k" '.[$k] // ""' env.json)" ]; then
+              echo "::error::$k vide dans FLUTTER_ENV_JSON : il faut les valeurs de l'app iOS déclarée dans Firebase"
+              exit 1
+            fi
+          done
+          if ! jq -e '.API_URL | startswith("https://")' env.json > /dev/null; then
+            echo "::error::API_URL doit être l'adresse HTTPS du serveur"
+            exit 1
+          fi
+
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          major=$(xcodebuild -version | awk 'NR==1 {split($2, v, "."); print v[1]}')
+          if [ "$major" -lt 26 ]; then echo "::error::Xcode 26 ou plus est exigé par App Store Connect"; exit 1; fi
+
+      - name: Install certificate and profile
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_CERT_P12 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_CERT_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/medflow.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 16)
+          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" > /dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/dist.p12"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+          PROFILE="$RUNNER_TEMP/medflow.mobileprovision"
+          printf '%s' "$PROFILE_BASE64" | base64 --decode > "$PROFILE"
+          security cms -D -i "$PROFILE" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          NAME=$(/usr/libexec/PlistBuddy -c 'Print :Name' "$RUNNER_TEMP/profile.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")
+          # Xcode 16 et plus lisent le second dossier ; les plus anciens, le premier.
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+                     "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            cp "$PROFILE" "$dir/$UUID.mobileprovision"
+          done
+          echo "Profil « $NAME » ($UUID), équipe $TEAM"
+          {
+            echo "KEYCHAIN=$KEYCHAIN"
+            echo "PROFILE_NAME=$NAME"
+            echo "TEAM_ID=$TEAM"
+          } >> "$GITHUB_ENV"
+
+      # Le projet reste en signature automatique pour qui a un Mac ; ici, signature
+      # manuelle avec le certificat et le profil App Store installés ci-dessus.
+      - name: Manual signing for the Runner target
+        run: |
+          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = com\.wavitooo\.medflowlearning;)/$1\n\t\t\t\tCODE_SIGN_STYLE = Manual;\n\t\t\t\tDEVELOPMENT_TEAM = $ENV{TEAM_ID};\n\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "$ENV{PROFILE_NAME}";\n\t\t\t\tCODE_SIGN_IDENTITY = "Apple Distribution";\n\t\t\t\t"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Distribution";/g' \
+            ios/Runner.xcodeproj/project.pbxproj
+          count=$(grep -c 'CODE_SIGN_STYLE = Manual' ios/Runner.xcodeproj/project.pbxproj)
+          if [ "$count" != 3 ]; then echo "::error::Réglages de signature non appliqués ($count/3)"; exit 1; fi
+          # Un profil App Store porte des push de production : le fichier d'entitlements doit le dire aussi.
+          /usr/libexec/PlistBuddy -c "Set :aps-environment production" ios/Runner/Runner.entitlements
+
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict><key>$BUNDLE_ID</key><string>$PROFILE_NAME</string></dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          sed 's#<string>export</string>#<string>upload</string>#' "$RUNNER_TEMP/ExportOptions.plist" > "$RUNNER_TEMP/UploadOptions.plist"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build IPA
+        run: |
+          flutter build ipa --release --dart-define-from-file=env.json \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist="$RUNNER_TEMP/ExportOptions.plist"
+          ls -la build/ios/ipa
+
+      - name: Keep the IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: MedFlow-ios-${{ env.BUILD_NUMBER }}
+          path: mobile_flutter/build/ios/ipa/*.ipa
+          retention-days: 14
+
+      - name: App Store Connect API key
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          key="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$key"
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # Même chemin qu'Xcode (Organizer > Distribute) : re-signe l'archive et l'envoie.
+      - name: Upload to TestFlight
+        id: upload
+        continue-on-error: true
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath build/ios/archive/Runner.xcarchive \
+            -exportOptionsPlist "$RUNNER_TEMP/UploadOptions.plist" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Upload to TestFlight (fallback, altool)
+        if: steps.upload.outcome == 'failure'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          IOS_APP_STORE_ID: ${{ vars.IOS_APP_STORE_ID }}
+        run: |
+          ipa=$(ls build/ios/ipa/*.ipa | head -1)
+          status=0
+          out=$(xcrun altool --upload-app -f "$ipa" -t ios \
+                  --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" \
+                  ${IOS_APP_STORE_ID:+--apple-id "$IOS_APP_STORE_ID"} 2>&1) || status=$?
+          echo "$out"
+          # Sous Xcode 26, altool peut rendre 0 malgré une erreur : on lit sa sortie.
+          if [ "$status" != 0 ] || ! echo "$out" | grep -qiE 'UPLOAD SUCCEEDED|No errors uploading'; then
+            echo "::error::Envoi sur TestFlight refusé (voir le journal ci-dessus)"
+            exit 1
+          fi
+
+      - name: Summary
+        run: |
+          version=$(awk '/^version:/ {print $2}' pubspec.yaml)
+          {
+            echo "### MedFlow iOS envoyé sur TestFlight"
+            echo ""
+            echo "Version $version, build $BUILD_NUMBER. Il apparaît dans App Store Connect > TestFlight"
+            echo "après le traitement d'Apple (5 à 30 minutes) ; un email arrive si Apple refuse le build."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Clean up
+        if: always()
+        run: |
+          [ -n "$KEYCHAIN" ] && security delete-keychain "$KEYCHAIN" || true
+          rm -rf "$HOME/.appstoreconnect/private_keys" env.json
