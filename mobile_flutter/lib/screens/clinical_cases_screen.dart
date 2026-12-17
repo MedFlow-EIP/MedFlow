@@ -4,6 +4,7 @@ import 'package:ionicons/ionicons.dart';
 import '../navigation/nav.dart';
 import '../services/api.dart';
 import '../theme/theme_controller.dart';
+import '../utils/ai_consent.dart';
 import '../utils/app_alert.dart';
 import '../utils/background_jobs.dart';
 import '../widgets/courses/footer_bar.dart';
@@ -411,6 +412,7 @@ class _NewCaseSheetState extends State<_NewCaseSheet> {
       setState(() => _error = 'Choisis un cours ou écris un sujet.');
       return;
     }
+    if (!await AiConsent.ensure() || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;

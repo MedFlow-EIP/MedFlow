@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Medflow — Assistance</title>
+    <meta name="description" content="Aide et contact pour l'application Medflow : questions fréquentes, compte, import de cours, IA, données personnelles." />
+    <link rel="icon" type="image/x-icon" href="/images/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #14be97;
+            --teal-deep: #0a5f4d;
+            --navy: #0c2437;
+            --muted: #5b7484;
+            --paper: #f5fbf9;
+            --line: #dde9e5;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Nunito', system-ui, sans-serif;
+            color: var(--navy);
+            background: var(--paper);
+            line-height: 1.65;
+            font-size: 1.02rem;
+        }
+        a { color: var(--teal-deep); font-weight: 700; }
+        header {
+            background: #fff;
+            border-bottom: 1px solid var(--line);
+        }
+        header .inner, main {
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+        header .inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 68px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: 'Baloo 2', sans-serif;
+            font-size: 1.45rem;
+            font-weight: 800;
+            color: var(--navy);
+            text-decoration: none;
+        }
+        .brand img { width: 34px; height: 34px; }
+        main { padding-top: 40px; padding-bottom: 64px; }
+        h1, h2 { font-family: 'Baloo 2', sans-serif; line-height: 1.2; }
+        h1 { font-size: 2.2rem; margin: 0 0 6px; }
+        h2 { font-size: 1.35rem; margin: 36px 0 8px; }
+        .updated { color: var(--muted); margin: 0 0 24px; }
+        .card {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 6px 22px;
+        }
+        ul { padding-left: 1.2em; }
+        li { margin: 6px 0; }
+        footer {
+            border-top: 1px solid var(--line);
+            color: var(--muted);
+            text-align: center;
+            padding: 24px;
+            font-size: 0.92rem;
+        }
+        .contact {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-left: 5px solid var(--teal);
+            border-radius: 18px;
+            padding: 18px 22px;
+        }
+        .contact .mail { font-size: 1.15rem; }
+        details {
+            background: #fff;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin: 10px 0;
+        }
+        summary { cursor: pointer; font-weight: 800; }
+        details p, details ul { margin: 10px 0 4px; }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="inner">
+            <a href="./" class="brand"><img src="/images/logo-green.png" alt="" /> Medflow</a>
+            <a href="./">Retour au site</a>
+        </div>
+    </header>
+
+    <main>
+        <h1>Assistance</h1>
+        <p class="updated">Application Medflow (iPhone et Android)</p>
+
+        <div class="contact">
+            <p><strong>Une question, un problème, une suggestion ?</strong> Écris-nous :</p>
+            <p class="mail"><a href="mailto:medflow.app.contact@gmail.com?subject=Assistance%20Medflow">medflow.app.contact@gmail.com</a></p>
+            <p>Nous répondons en général sous 48 heures. Pour aller plus vite, indique le modèle de ton téléphone, ce que tu faisais et, si possible, une capture d'écran. N'envoie jamais ton mot de passe.</p>
+        </div>
+
+        <h2>Questions fréquentes</h2>
+
+        <details>
+            <summary>Je n'ai pas reçu l'email de vérification</summary>
+            <p>Regarde dans tes spams. Sinon, touche « Renvoyer » sur le bandeau « Vérifie ton adresse email » de l'accueil, puis ouvre le lien reçu. Le chat avec l'assistant demande une adresse vérifiée.</p>
+        </details>
+
+        <details>
+            <summary>J'ai oublié mon mot de passe</summary>
+            <p>Sur l'écran de connexion, touche « Mot de passe oublié » et saisis ton adresse email : tu reçois un lien pour en choisir un nouveau.</p>
+        </details>
+
+        <details>
+            <summary>Quels documents puis-je importer comme cours ?</summary>
+            <p>Des PDF, des fichiers Word (.docx) ou PowerPoint (.pptx) et des photos (JPEG, PNG, WebP), jusqu'à 20 Mo. Les documents scannés et les photos sont lus page par page, dans la limite de 30 pages. Si un import échoue, réessaie avec un fichier plus léger ou découpé en plusieurs parties.</p>
+        </details>
+
+        <details>
+            <summary>Comment fonctionne l'IA, et que reçoit-elle ?</summary>
+            <p>Le chat, la dictée, l'import de cours, les flashcards et les cas cliniques utilisent Google Vertex AI (modèles Gemini). Avant le premier envoi, l'application te demande ton accord et t'explique ce qui est envoyé. Tu peux le retirer à tout moment dans Réglages &gt; Partage avec l'IA. Le détail est dans la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+        </details>
+
+        <details>
+            <summary>Une réponse ou une révision contient une erreur</summary>
+            <p>Les contenus sont générés par une IA et peuvent se tromper. Touche « Signaler une erreur » sur le contenu concerné : nous nous en servons pour corriger. Medflow est un outil de révision et ne donne pas d'avis médical.</p>
+        </details>
+
+        <details>
+            <summary>Signaler ou bloquer un utilisateur</summary>
+            <p>Dans l'écran Amis ou dans le classement, touche le menu ⋮ (ou le nom de la personne dans le classement), puis « Signaler » ou « Bloquer ». Chaque signalement est examiné sous 24 heures. Tu peux débloquer quelqu'un dans Réglages &gt; Utilisateurs bloqués.</p>
+        </details>
+
+        <details>
+            <summary>Exporter ou supprimer mes données</summary>
+            <p>Réglages &gt; Exporter mes données te donne un fichier avec toutes tes données. Réglages &gt; Supprimer mon compte efface ton compte et toutes tes données, définitivement.</p>
+        </details>
+
+        <h2>Liens utiles</h2>
+        <ul>
+            <li><a href="confidentialite.html">Politique de confidentialité</a></li>
+            <li><a href="./">Présentation de Medflow</a></li>
+        </ul>
+    </main>
+
+    <footer>&copy; 2026 Medflow — <a href="confidentialite.html">Confidentialité</a> — <a href="mailto:medflow.app.contact@gmail.com">Contact</a></footer>
+</body>
+</html>

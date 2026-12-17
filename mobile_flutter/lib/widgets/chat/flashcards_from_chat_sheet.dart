@@ -3,6 +3,7 @@ import 'package:ionicons/ionicons.dart';
 
 import '../../services/api.dart';
 import '../../theme/theme_controller.dart';
+import '../../utils/ai_consent.dart';
 import '../insets.dart';
 import '../sheet.dart';
 import '../ui.dart';
@@ -73,6 +74,7 @@ class _FlashcardsFromChatBodyState extends State<_FlashcardsFromChatBody> {
 
   Future<void> _addTo(Object? courseId) async {
     if (Api.currentUser == null || _busyId != null) return;
+    if (!await AiConsent.ensure() || !mounted) return;
     setState(() {
       _busyId = courseId?.toString() ?? _notesCourseId;
       _error = null;

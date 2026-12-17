@@ -11,6 +11,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:ionicons/ionicons.dart';
 import 'package:medflow/main.dart' as app;
 import 'package:medflow/navigation/nav.dart';
+import 'package:medflow/utils/ai_consent.dart';
 import 'package:medflow/utils/first_time.dart';
 
 const _email = String.fromEnvironment('DEMO_EMAIL');
@@ -47,6 +48,8 @@ void main() {
         await _run(tester, const Duration(seconds: 10));
       }
     }
+    // Le compte de démo a déjà donné son accord pour l'IA (feuille d'accord hors capture).
+    await AiConsent.setGranted(true);
     await _run(tester, const Duration(seconds: 10));
 
     // Clavier de l'écran de connexion : invisible sur les captures, mais il
