@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 import '../navigation/nav.dart';
 import '../services/api.dart';
 import '../theme/theme_controller.dart';
+import '../utils/ai_consent.dart';
 import '../utils/app_alert.dart';
 import '../utils/export_data.dart';
 import '../utils/first_time.dart';
@@ -47,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _uploadingPhoto = false;
   bool _streakRemindersOn = false;
   bool _revisionRemindersOn = false;
+  bool _aiConsent = false;
   int _reminderHour = 9;
   int _reminderMinute = 0;
   bool _exporting = false;
@@ -65,6 +67,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _confirmPassword.addListener(_refresh);
     isStreakReminderEnabled().then((v) {
       if (mounted) setState(() => _streakRemindersOn = v);
+    });
+    AiConsent.isGranted().then((v) {
+      if (mounted) setState(() => _aiConsent = v);
     });
     isRevisionReminderEnabled().then((v) {
       if (mounted) setState(() => _revisionRemindersOn = v);
@@ -963,6 +968,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: 'Utilisateurs bloqués',
           subtitle: 'Voir et débloquer les comptes que tu as bloqués',
           onPress: () => showBlockedUsersSheet(context),
+        ),
+        _row(
+          icon: Ionicons.sparklesOutline,
+          tint: c.tintPrimary,
+          iconColor: c.primaryDark,
+          title: 'Partage avec l’IA',
+          subtitle: _aiConsent
+              ? 'Autorisé : tes questions, documents et cours partent à Google (Vertex AI)'
+              : 'Désactivé : rien n’est envoyé à l’IA de Google',
+          right: _switch(
+            value: _aiConsent,
+            label: 'Partage avec l’IA',
+            onChanged: (on) async {
+              // Activer rouvre l'explication complète ; désactiver est immédiat.
+              final granted = on ? await AiConsent.ask() : false;
+              if (!on) await AiConsent.setGranted(false);
+              if (mounted) setState(() => _aiConsent = granted);
+            },
+          ),
         ),
       ]),
 

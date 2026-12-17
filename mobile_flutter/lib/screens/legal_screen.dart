@@ -32,7 +32,8 @@ const _sections = [
     'Ton jeton de notification, si tu acceptes les notifications.',
   ]),
   _Section('Traitement par l’IA', Ionicons.sparklesOutline, [
-    'Le texte de tes cours, tes questions et tes pièces jointes sont envoyés à Google Vertex AI (Gemini) pour générer tes révisions et les réponses du chat.',
+    'Le texte de tes cours, tes questions, tes pièces jointes et ta voix (dictée) sont envoyés à Google Vertex AI (Gemini), sur des serveurs aux États-Unis, pour générer tes révisions et les réponses du chat. Ton nom et ton email ne sont jamais transmis.',
+    'Rien n’est envoyé sans ton accord, demandé avant le premier envoi. Tu peux le retirer à tout moment dans Réglages > Partage avec l’IA.',
   ]),
   _Section('Tes droits', Ionicons.shieldCheckmarkOutline, [
     'Paramètres > Exporter mes données : tu récupères toutes tes données.',

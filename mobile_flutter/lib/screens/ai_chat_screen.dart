@@ -18,6 +18,7 @@ import '../services/api.dart';
 import '../services/storage.dart';
 import '../theme/colors.dart';
 import '../theme/theme_controller.dart';
+import '../utils/ai_consent.dart';
 import '../utils/analytics.dart';
 import '../utils/app_alert.dart';
 import '../utils/chat_answers.dart';
@@ -539,6 +540,8 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
     final outgoing = filesOverride ?? _attachments;
     final convId = _currentConvId;
     if ((text.trim().isEmpty && outgoing.isEmpty) || convId == null || _pendingConvs.contains(convId)) return;
+    // Rien ne part vers l'IA de Google sans l'accord de l'utilisateur.
+    if (!await AiConsent.ensure() || !mounted) return;
 
     final userMessage = _Message(
       type: 'user',
@@ -607,6 +610,11 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
       await tts.setSpeechRate(0.45);
       await tts.speak(text);
     } catch (_) {}
+  }
+
+  /// La voix part à l'IA de Google pour être transcrite : accord d'abord.
+  Future<void> _startDictation() async {
+    if (await AiConsent.ensure() && mounted) await _dictation.start();
   }
 
   /// Renvoie la dernière question restée sans réponse (message d'erreur retiré).
@@ -1571,7 +1579,7 @@ class _AIChatScreenState extends State<AIChatScreen> with FocusRefresh<AIChatScr
                   ),
                   const SizedBox(width: 4),
                   Tappable(
-                    onTap: dictationIdle ? _dictation.start : null,
+                    onTap: dictationIdle ? _startDictation : null,
                     semanticLabel: 'Dicter ta question',
                     child: SizedBox(
                       width: 32,

@@ -8,6 +8,7 @@ import 'package:ionicons/ionicons.dart';
 import '../navigation/nav.dart';
 import '../services/api.dart';
 import '../theme/theme_controller.dart';
+import '../utils/ai_consent.dart';
 import '../utils/analytics.dart';
 import '../utils/app_alert.dart';
 import '../utils/background_jobs.dart';
@@ -188,6 +189,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
   /// Lance un import en arrière-plan par fichier, puis revient en arrière.
   Future<void> _handleGenerateMany() async {
     if (Api.currentUser == null || _files.isEmpty) return;
+    if (!await AiConsent.ensure() || !mounted) return;
     setState(() {
       _loading = true;
       _error = '';
@@ -282,6 +284,7 @@ class _UploadCourseScreenState extends State<UploadCourseScreen> {
       appAlert('Session expirée', 'Reconnecte-toi pour importer un cours.');
       return;
     }
+    if (!await AiConsent.ensure() || !mounted) return;
 
     try {
       setState(() {
