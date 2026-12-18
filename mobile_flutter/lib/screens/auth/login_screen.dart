@@ -5,6 +5,7 @@ import 'package:ionicons/ionicons.dart';
 import '../../navigation/nav.dart';
 import '../../theme/theme_controller.dart';
 import '../../widgets/ui.dart';
+import 'apple_sign_in_button.dart';
 import 'auth_kit.dart';
 import 'google_sign_in_button.dart';
 
@@ -89,6 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
           if (_error != null) AuthError(message: _error),
           PrimaryButton(label: 'Se connecter', loading: _loading, onPressed: _login),
+          const AppleSignInButton(),
           const GoogleSignInButton(),
         ],
       ),

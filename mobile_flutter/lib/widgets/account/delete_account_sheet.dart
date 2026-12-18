@@ -5,6 +5,7 @@ import 'package:ionicons/ionicons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../config.dart';
+import '../../screens/auth/apple_sign_in_button.dart';
 import '../../screens/auth/google_sign_in_button.dart';
 import '../../services/api.dart';
 import '../../theme/theme_controller.dart';
@@ -31,8 +32,8 @@ Future<void> _clearLocalData(String uid) async {
   }
 }
 
-/// Suppression définitive du compte. Demande de se reconnecter (mot de passe
-/// ou Google) : le serveur refuse si la dernière connexion date de plus de 5 min.
+/// Suppression définitive du compte. Demande de se reconnecter (mot de passe,
+/// Google ou Apple) : le serveur refuse si la dernière connexion date de plus de 5 min.
 Future<void> showDeleteAccountSheet(BuildContext context) {
   return showAppSheet<void>(
     context,
@@ -56,9 +57,13 @@ class _DeleteAccountState extends State<_DeleteAccount> {
   User? get _user => FirebaseAuth.instance.currentUser;
   bool get _usesPassword => _user?.providerData.any((p) => p.providerId == 'password') ?? false;
   bool get _usesGoogle => _user?.providerData.any((p) => p.providerId == 'google.com') ?? false;
+  bool get _usesApple => _user?.providerData.any((p) => p.providerId == 'apple.com') ?? false;
 
-  /// Google seulement sur Android, comme l'app Expo : sur iOS, mot de passe uniquement.
+  /// Google seulement sur Android, comme l'app Expo.
   bool get _canUseGoogle => !_usesPassword && _usesGoogle && googleSignInAvailable;
+
+  /// Apple seulement sur iOS.
+  bool get _canUseApple => !_usesPassword && !_canUseGoogle && _usesApple && appleSignInAvailable;
 
   @override
   void dispose() {
@@ -79,11 +84,15 @@ class _DeleteAccountState extends State<_DeleteAccount> {
     });
   }
 
-  Future<void> _deleteWith(AuthCredential credential) async {
+  Future<void> _deleteWith(AuthCredential credential) =>
+      _deleteAfter((user) => user.reauthenticateWithCredential(credential));
+
+  /// [reauthenticate] reconnecte la personne ; la suppression suit si elle réussit.
+  Future<void> _deleteAfter(Future<void> Function(User user) reauthenticate) async {
     final user = _user;
     if (user == null) return;
     try {
-      await user.reauthenticateWithCredential(credential);
+      await reauthenticate(user);
       // Token neuf : il porte la date de connexion que le serveur vérifie.
       await user.getIdToken(true);
       final res = await Api.delete('/api/account');
@@ -101,8 +110,10 @@ class _DeleteAccountState extends State<_DeleteAccount> {
         await FirebaseAuth.instance.signOut();
       } catch (_) {}
     } on FirebaseAuthException catch (e) {
-      if (e.code == 'wrong-password' || e.code == 'invalid-credential' || e.code == 'INVALID_LOGIN_CREDENTIALS') {
-        _setError('Mot de passe incorrect.');
+      if (isAppleCancel(e)) {
+        _setError(null);
+      } else if (e.code == 'wrong-password' || e.code == 'invalid-credential' || e.code == 'INVALID_LOGIN_CREDENTIALS') {
+        _setError(_usesPassword ? 'Mot de passe incorrect.' : 'Connexion impossible, réessaie.');
       } else if (e.code == 'too-many-requests') {
         _setError('Trop de tentatives. Réessaie dans quelques minutes.');
       } else if (e.code == 'network-request-failed') {
@@ -112,8 +123,8 @@ class _DeleteAccountState extends State<_DeleteAccount> {
       }
     } on UserFacingError catch (e) {
       _setError(e.message);
-    } catch (_) {
-      _setError('Suppression impossible, réessaie.');
+    } catch (e) {
+      _setError(isAppleCancel(e) ? null : 'Suppression impossible, réessaie.');
     }
   }
 
@@ -150,12 +161,38 @@ class _DeleteAccountState extends State<_DeleteAccount> {
     }
   }
 
+  // iOS seulement (appleSignInAvailable). Apple demande de couper aussi l'accès
+  // de l'app au compte Apple : Firebase le fait avec le code reçu à la reconnexion.
+  Future<void> _confirmWithApple() async {
+    setState(() {
+      _error = null;
+      _busy = true;
+    });
+    await _deleteAfter((user) async {
+      final cred = await user.reauthenticateWithProvider(appleProvider());
+      final code = cred.additionalUserInfo?.authorizationCode;
+      if (code != null && code.isNotEmpty) {
+        try {
+          await FirebaseAuth.instance.revokeTokenWithAuthorizationCode(code);
+        } catch (_) {
+          // Non bloquant : le compte est quand même supprimé.
+        }
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     final usesPassword = _usesPassword;
     final canUseGoogle = _canUseGoogle;
-    final disabled = _busy || (!usesPassword && !canUseGoogle);
+    final canUseApple = _canUseApple;
+    final disabled = _busy || (!usesPassword && !canUseGoogle && !canUseApple);
+    final confirmLabel = usesPassword
+        ? 'Supprimer définitivement'
+        : canUseApple
+            ? 'Confirmer avec Apple'
+            : 'Confirmer avec Google';
 
     const gap = SizedBox(height: 14);
     return PopScope(
@@ -243,7 +280,7 @@ class _DeleteAccountState extends State<_DeleteAccount> {
               ),
             ),
           ],
-          if (!usesPassword && !canUseGoogle) ...[
+          if (!usesPassword && !canUseGoogle && !canUseApple) ...[
             gap,
             Text(
               'Reconnecte-toi avec Google depuis l’application installée (APK) pour confirmer.',
@@ -275,11 +312,17 @@ class _DeleteAccountState extends State<_DeleteAccount> {
           Semantics(
             button: true,
             enabled: !disabled,
-            label: _busy ? null : (usesPassword ? 'Supprimer définitivement' : 'Confirmer avec Google'),
+            label: _busy ? null : confirmLabel,
             child: Opacity(
               opacity: disabled ? 0.6 : 1,
               child: Tappable(
-                onTap: disabled ? null : (usesPassword ? _confirmWithPassword : _confirmWithGoogle),
+                onTap: disabled
+                    ? null
+                    : (usesPassword
+                        ? _confirmWithPassword
+                        : canUseApple
+                            ? _confirmWithApple
+                            : _confirmWithGoogle),
                 child: Container(
                   height: 54,
                   alignment: Alignment.center,
@@ -292,7 +335,7 @@ class _DeleteAccountState extends State<_DeleteAccount> {
                         )
                       : ExcludeSemantics(
                           child: Text(
-                            usesPassword ? 'Supprimer définitivement' : 'Confirmer avec Google',
+                            confirmLabel,
                             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.surface),
                           ),
                         ),
