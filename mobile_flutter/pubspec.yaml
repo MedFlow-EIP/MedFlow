@@ -1,7 +1,7 @@
 name: medflow
 description: "A new Flutter project."
 publish_to: 'none'
-version: 1.0.0
+version: 1.0.1
 
 environment:
   # Flutter 3.47 (Dart 3.13) : exigé par ionicons 0.2.3, file_picker, share_plus, record et l'App Store.

@@ -2,7 +2,8 @@
 """Signature iOS pour TestFlight, sans Mac.
 
 Avec une clé API App Store Connect (rôle Admin), ce script :
-  1. déclare l'identifiant com.wavitooo.medflowlearning chez Apple, avec les notifications push ;
+  1. déclare l'identifiant com.wavitooo.medflowlearning chez Apple, avec les notifications push
+     et « Se connecter avec Apple » ;
   2. crée un certificat « Apple Distribution » (la clé privée est générée ici et n'est jamais envoyée) ;
   3. crée le profil App Store qui va avec ;
   4. range le tout dans ~/.medflow-ios (hors du dépôt) et, avec --set-secrets, remplit les
@@ -145,21 +146,34 @@ def ensure_bundle_id(api: Api) -> str:
         print(f"✓ Identifiant {BUNDLE_ID} déclaré")
 
     caps = api.call("GET", f"/bundleIds/{bundle['id']}/bundleIdCapabilities")["data"]
-    if any(c["attributes"]["capabilityType"] == "PUSH_NOTIFICATIONS" for c in caps):
-        print("✓ Notifications push déjà activées")
-    else:
+    have = {c["attributes"]["capabilityType"] for c in caps}
+    # Les capacités doivent correspondre à ios/Runner/Runner.entitlements.
+    wanted = {
+        "PUSH_NOTIFICATIONS": ("Notifications push", None),
+        "APPLE_ID_AUTH": (
+            "Se connecter avec Apple",
+            [{"key": "APPLE_ID_AUTH_APP_CONSENT", "options": [{"key": "PRIMARY_APP_CONSENT"}]}],
+        ),
+    }
+    for cap, (label, settings) in wanted.items():
+        if cap in have:
+            print(f"✓ {label} : déjà activé")
+            continue
+        attributes = {"capabilityType": cap}
+        if settings:
+            attributes["settings"] = settings
         api.call(
             "POST",
             "/bundleIdCapabilities",
             {
                 "data": {
                     "type": "bundleIdCapabilities",
-                    "attributes": {"capabilityType": "PUSH_NOTIFICATIONS"},
+                    "attributes": attributes,
                     "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle["id"]}}},
                 }
             },
         )
-        print("✓ Notifications push activées")
+        print(f"✓ {label} : activé")
     return bundle["id"]
 
 
@@ -233,8 +247,11 @@ def make_profile(api: Api, bundle_pk: str, cert_id: str) -> dict:
     path = STATE / "MedFlow_AppStore.mobileprovision"
     path.write_bytes(base64.b64decode(res["data"]["attributes"]["profileContent"]))
     info = plistlib.loads(run(["openssl", "smime", "-inform", "der", "-verify", "-noverify", "-in", path]))
-    aps = info.get("Entitlements", {}).get("aps-environment")
-    print(f"✓ Profil « {PROFILE_NAME} » créé (expire le {info['ExpirationDate']:%d/%m/%Y}, push : {aps})")
+    ent = info.get("Entitlements", {})
+    aps = ent.get("aps-environment")
+    apple = "oui" if "com.apple.developer.applesignin" in ent else "non"
+    print(f"✓ Profil « {PROFILE_NAME} » créé (expire le {info['ExpirationDate']:%d/%m/%Y}, push : {aps}, "
+          f"connexion Apple : {apple})")
     return info
 
 
