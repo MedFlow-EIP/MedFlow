@@ -1,0 +1,90 @@
+name: iOS App Store screenshots
+
+# Captures d'écran de la fiche App Store, prises sur un simulateur iPhone
+# 6,9 pouces (1320 × 2868, la taille exigée par Apple) avec le compte de démo :
+# integration_test/app_store_screenshots_test.dart, lancé par flutter drive.
+# Les PNG sont gardés en artefact « app-store-screenshots ».
+#
+# Secrets :
+#   FLUTTER_ENV_JSON           contenu de mobile_flutter/env.json
+#   APP_REVIEW_DEMO_EMAIL      compte de démo (celui donné à Apple pour la vérification)
+#   APP_REVIEW_DEMO_PASSWORD
+#
+# Lancement : pousser un tag « ios-screens-<n> », ou Actions → Run workflow.
+
+on:
+  push:
+    tags: ["ios-screens-*"]
+  workflow_dispatch:
+
+concurrency:
+  group: ios-screenshots
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mobile_flutter
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Write env.json
+        env:
+          FLUTTER_ENV_JSON: ${{ secrets.FLUTTER_ENV_JSON }}
+        run: |
+          if [ -z "$FLUTTER_ENV_JSON" ]; then echo "::error::Secret FLUTTER_ENV_JSON manquant"; exit 1; fi
+          printf '%s\n' "$FLUTTER_ENV_JSON" > env.json
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Boot an iPhone 6.9" simulator
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = [d for runtime, ds in json.load(sys.stdin)["devices"].items() if "iOS" in runtime
+                     for d in ds if d["name"].endswith("Pro Max")]
+          devices.sort(key=lambda d: d["name"])
+          print(devices[-1]["udid"] if devices else "")')
+          if [ -z "$udid" ]; then echo "::error::Aucun simulateur Pro Max"; xcrun simctl list devices available; exit 1; fi
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl status_bar "$udid" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          xcrun simctl list devices | grep "$udid"
+          echo "SIM_UDID=$udid" >> "$GITHUB_ENV"
+
+      - name: Take screenshots
+        env:
+          DEMO_EMAIL: ${{ secrets.APP_REVIEW_DEMO_EMAIL }}
+          DEMO_PASSWORD: ${{ secrets.APP_REVIEW_DEMO_PASSWORD }}
+        run: |
+          flutter drive -d "$SIM_UDID" \
+            --driver=test_driver/integration_test.dart \
+            --target=integration_test/app_store_screenshots_test.dart \
+            --dart-define-from-file=env.json \
+            --dart-define=DEMO_EMAIL="$DEMO_EMAIL" \
+            --dart-define=DEMO_PASSWORD="$DEMO_PASSWORD"
+
+      - name: Check sizes
+        run: |
+          for f in screenshots/*.png; do
+            echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | awk '/pixel/ { printf "%s ", $2 }')"
+          done
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-store-screenshots
+          path: mobile_flutter/screenshots/*.png
+          if-no-files-found: warn

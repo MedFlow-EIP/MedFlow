@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, current_app, g, jsonify, request
 
@@ -68,7 +69,13 @@ def send_friend_request():
         limit = current_app.config.get("FRIEND_REQUESTS_PER_DAY", 50)
         if current_app.db.hit_rate_limit(g.uid, "friend_request", 86400, limit):
             return jsonify({"error": "Trop de demandes d'ami aujourd'hui. Réessaie demain."}), 429
-        status = current_app.db.send_friend_request(g.uid, target_uid)
+        db = current_app.db
+        if db.has_blocked(g.uid, target_uid):
+            return jsonify({"error": "Tu as bloqué cet utilisateur : débloque-le d'abord (Réglages)."}), 409
+        if db.has_blocked(target_uid, g.uid):
+            # Ne pas révéler le blocage : la demande semble partie, sans effet.
+            return jsonify({"status": "pending"})
+        status = db.send_friend_request(g.uid, target_uid)
         app = current_app._get_current_object()
         if status == "pending":
             notify_user(app, target_uid, "👋 Nouvelle demande d’ami", f"{g.display_name} veut t’ajouter en ami.",
@@ -124,4 +131,85 @@ def get_friends_leaderboard():
         return jsonify({"entries": entries, "yourUid": g.uid})
     except Exception as e:
         logger.exception("Erreur classement amis")
+        return internal_error("Erreur interne")
+
+
+# ---------------------------------------------------------------------------
+# Blocage et signalement
+# ---------------------------------------------------------------------------
+
+REPORT_REASONS = {"name", "photo", "harassment", "spam", "other"}
+MAX_USER_REPORTS_PER_HOUR = 10
+MAX_UID_LENGTH = 128
+
+
+def _valid_uid(uid: str) -> bool:
+    return bool(uid) and len(uid) <= MAX_UID_LENGTH
+
+
+@friends_bp.route("/api/users/blocked", methods=["GET"])
+@require_auth
+def get_blocked_users():
+    """Comptes bloqués par l'utilisateur."""
+    try:
+        return jsonify({"blocked": current_app.db.get_blocked_users(g.uid)})
+    except Exception:
+        logger.exception("Erreur liste bloqués")
+        return internal_error("Erreur interne")
+
+
+@friends_bp.route("/api/users/<other_uid>/block", methods=["POST"])
+@require_auth
+def block_user(other_uid):
+    """Bloque un utilisateur : il disparaît de la recherche et du classement,
+    l'amitié, les demandes et les défis en cours avec lui sont supprimés."""
+    try:
+        if not _valid_uid(other_uid):
+            return jsonify({"error": "uid invalide"}), 400
+        current_app.db.block_user(g.uid, other_uid)
+        return jsonify({"success": True})
+    except ValueError:
+        return jsonify({"error": "Impossible de se bloquer soi-même"}), 400
+    except Exception:
+        logger.exception("Erreur blocage")
+        return internal_error("Erreur interne")
+
+
+@friends_bp.route("/api/users/<other_uid>/block", methods=["DELETE"])
+@require_auth
+def unblock_user(other_uid):
+    try:
+        current_app.db.unblock_user(g.uid, other_uid)
+        return jsonify({"success": True})
+    except Exception:
+        logger.exception("Erreur déblocage")
+        return internal_error("Erreur interne")
+
+
+@friends_bp.route("/api/users/<other_uid>/report", methods=["POST"])
+@require_auth
+def report_user(other_uid):
+    """Signale un utilisateur (nom, photo, harcèlement…). Body :
+    {"reason": "name|photo|harassment|spam|other", "comment": "…", "block": true}."""
+    try:
+        if not _valid_uid(other_uid) or other_uid == g.uid:
+            return jsonify({"error": "uid invalide"}), 400
+        data = request.get_json(silent=True) or {}
+        reason = data.get("reason")
+        if reason not in REPORT_REASONS:
+            return jsonify({"error": "Motif de signalement invalide"}), 400
+        comment = str(data.get("comment") or "").strip()[:1000]
+
+        db = current_app.db
+        since = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+        if db.count_recent_user_reports(g.uid, since) >= MAX_USER_REPORTS_PER_HOUR:
+            return jsonify({"error": "Trop de signalements d'un coup. Réessaie plus tard."}), 429
+        report_id = db.save_user_report(g.uid, other_uid, reason, comment)
+        if data.get("block"):
+            db.block_user(g.uid, other_uid)
+        # Visible dans les journaux du serveur : l'équipe traite sous 24 h.
+        logger.warning("Signalement utilisateur #%s : %s (motif %s)", report_id, other_uid, reason)
+        return jsonify({"success": True}), 201
+    except Exception:
+        logger.exception("Erreur signalement utilisateur")
         return internal_error("Erreur interne")

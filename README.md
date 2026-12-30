@@ -18,7 +18,8 @@ MedFlow aide les étudiants en médecine à réviser : ils importent leurs cours
 
 ```
 backend/     → API Flask : import, génération IA, révision SM-2, comptes, amis, chat, cas cliniques
-mobile/      → application Expo / React Native
+mobile/      → application Expo / React Native (Android)
+mobile_flutter/ → portage Flutter de l'app, pour iOS (TestFlight) : voir mobile_flutter/README.md
 docs/        → documentation technique et livrables de la track
 Caddyfile    → HTTPS (Let's Encrypt) devant le backend
 deploy.sh    → déploiement du backend sur la VM
@@ -194,5 +195,6 @@ GitHub Actions (`.github/workflows/`) :
 - `deploy.yml` : déploiement sur la VM ;
 - `mobile-build.yml` : APK compilé avec Gradle et signé avec la clé EAS, à chaque push sur `main` qui touche `mobile/` (ou à la main), publié dans la release `apk-latest` ;
 - `mirror.yml` : miroir vers le dépôt Epitech.
+- `ios-build.yml`, `ios-simulator.yml`, `ios-testflight.yml` : app iOS (Flutter) compilée sur un Mac GitHub, pour vérifier, pour le simulateur (Appetize) ou signée et envoyée sur TestFlight (tag `ios-v…`).
 
 Voir [docs/ci-cd.md](docs/ci-cd.md) et [docs/docker.md](docs/docker.md).
