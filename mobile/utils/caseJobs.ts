@@ -112,7 +112,7 @@ export async function startBackgroundCase(
   });
   const body = await res.json().catch(() => null);
   if (res.status !== 202 || typeof body?.id !== 'number') {
-    throw new UserFacingError(httpErrorMessage(res.status, body, 'Le cas n’a pas pu être lancé.'), res.status);
+    throw new UserFacingError(httpErrorMessage(res.status, body, 'Le cas n’a pas pu être lancé.'), res.status, body?.upgrade);
   }
   // Pour prévenir quand le cas sera prêt.
   Notifications.requestPermissionsAsync().catch(() => {});

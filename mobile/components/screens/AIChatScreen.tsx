@@ -39,6 +39,7 @@ import { logEvent, logScreenView } from '../../utils/analytics';
 
 import { useScreenInsets } from '../navigation/constants';
 import { appAlert } from '../../utils/appAlert';
+import { offerPlans } from '../../utils/upgradePrompt';
 import { errorMessage, fetchWithTimeout, httpErrorMessage } from '../../utils/network';
 import { FlashcardsFromChatSheet } from '../chat/FlashcardsFromChatSheet';
 import { ReportErrorSheet, type ReportTarget } from '../ReportErrorSheet';
@@ -391,6 +392,7 @@ export function AIChatScreen() {
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data?.response !== "string") {
+        if (data?.upgrade) offerPlans(data.error);
         return {
           response: httpErrorMessage(response.status, data, "L'assistant n'a pas pu répondre. Réessaie dans un instant."),
           error: true,

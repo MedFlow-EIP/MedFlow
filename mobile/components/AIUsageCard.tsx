@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { auth } from '../firebaseConfig';
@@ -7,6 +7,7 @@ import { API_URL } from '@/services/api';
 import { useTheme } from '../theme/ThemeContext';
 import type { ThemeColors } from '../theme/colors';
 import { getAuthHeaders } from '../utils/authHeaders';
+import { openPlans } from '../utils/upgradePrompt';
 import { ProgressBar } from './ui/progress';
 
 export type AIUsage = {
@@ -97,6 +98,11 @@ export function AIUsageCard() {
       })}
 
       <Text style={styles.hint}>Chaque utilisation se libère 24 h plus tard.</Text>
+
+      <TouchableOpacity style={styles.plans} onPress={openPlans} accessibilityRole="button">
+        <Text style={styles.plansText}>Offres et abonnement</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.primaryDark} />
+      </TouchableOpacity>
     </View>
   );
 }
@@ -119,5 +125,7 @@ function makeStyles(colors: ThemeColors) {
     count: { fontSize: 14, fontWeight: '600', color: colors.textSecondary, fontVariant: ['tabular-nums'] },
     blocked: { fontSize: 13, color: colors.warningText },
     hint: { fontSize: 12, color: colors.textSecondary },
+    plans: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+    plansText: { fontSize: 15, fontWeight: '600', color: colors.primaryDark },
   });
 }

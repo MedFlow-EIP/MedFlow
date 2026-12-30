@@ -16,6 +16,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { getAuthHeaders } from '../../utils/authHeaders';
 import { errorMessage, fetchWithTimeout, readJsonOrThrow } from '../../utils/network';
+import { offerPlans } from '../../utils/upgradePrompt';
 import { useScreenInsets } from '../navigation/constants';
 
 type CourseChoice = { id: string; nom: string };
@@ -88,6 +89,7 @@ export function FlashcardsFromChatSheet({ text, onClose, onAdded }: Props) {
       onAdded(data.added.length, data.course_nom);
     } catch (err) {
       setError(errorMessage(err, 'Impossible de créer les flashcards.'));
+      if ((err as { upgrade?: boolean }).upgrade) offerPlans((err as Error).message, onClose);
     } finally {
       setBusyId(null);
     }

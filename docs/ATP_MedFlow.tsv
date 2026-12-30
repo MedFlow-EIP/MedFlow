@@ -1,0 +1,262 @@
+﻿Feature ID	Feature Name	Category	Platform	Owner	Priority	Objective	Prerequisites	Steps	Expected results	Development status	Feedback
+F1	Register an account	Critical feature	Android + iOS	Team	P0	Create a new MedFlow account with email and password.	App installed (Android or iOS); no existing account with this email.	"1. Open the app and go to the Register screen
+2. Fill in email and password
+3. Submit the form
+4. Check confirmation / redirection"	Account is created in Firebase Auth; user is logged in and redirected to the Home screen.	Done	To be completed by the tester
+F2	Log in	Critical feature	Android + iOS	Team	P0	Authenticate an existing user with email/password.	Registered account exists.	"1. Open the Login screen
+2. Enter email and password
+3. Submit
+4. Check access to the app"	User is authenticated and lands on the Home screen.	Done	To be completed by the tester
+F3	Reset a forgotten password	Secondary function	Android + iOS	Team	P1	Let a user recover access to their account via email.	Registered account exists; access to the account's mailbox.	"1. On the Login screen, tap ""Forgot password""
+2. Enter the account email
+3. Submit
+4. Check reset email and follow the link
+5. Set a new password and log in"	Reset email is received; new password is accepted and user can log in with it.	Done	To be completed by the tester
+F4	Navigate the mobile app	Critical feature	Android + iOS	Team	P0	Move between the main sections of the mobile app.	User logged in.	"1. From the bottom navigation bar, open Home
+2. Open AI Chat
+3. Open the ""+"" menu (Add)
+4. Open Stats
+5. Open Account"	Each section loads correctly with no dead-end or crash; the active tab is shown as a blue pill with a white icon.	Done	To be completed by the tester
+F5	Upload a PDF course	Critical feature	Android + iOS	Team	P0	Import a PDF document to generate learning content from it.	User logged in; valid PDF file (20 MB max) available on the device.	"1. Tap ""+"" then ""Upload a course""
+2. Tap the dashed import zone and select a PDF
+3. Check file name and size are shown
+4. Tap ""Generate content""
+5. Try again with a PDF over 20 MB"	"The PDF is uploaded; a spinner with ""Analysing the PDF…"" is shown. A PDF over 20 MB is refused with a clear message (in the app and by the server)."	Done	To be completed by the tester
+F6	Generate learning content from a PDF	Critical feature	Android + iOS	Team	P0	Backend parses the PDF and generates a summary, flashcards and a quiz.	A PDF has just been uploaded (F5).	"1. Wait for processing to complete (POST /api/process)
+2. Check the Summary, Flashcards and Quiz tabs
+3. Check the ""Course saved"" confirmation"	"Course is generated with a summary, flashcards and quiz questions, with no backend crash; content is coherent with the source PDF; button becomes ""Regenerate content""."	Done	To be completed by the tester
+F7	Browse and search courses	Secondary function	Android + iOS	Team	P1	List and search through the user's courses.	At least one course has been generated.	"1. Open Stats > My courses
+2. Browse the list of courses
+3. Use the search with a keyword"	All the user's courses are listed (title, flashcard count, date); search filters results consistently with the query.	Done	To be completed by the tester
+F8	View course detail	Secondary function	Android + iOS	Team	P1	Display the detailed information of a single course.	At least one course exists.	"1. From Stats > My courses, select a course
+2. Switch between the Summary / Flashcards / Quiz tabs"	"Course detail is displayed correctly; Quiz tab shows the answer key (correct answer in green + short explanation); ""Revise this course"" is always visible."	Done	To be completed by the tester
+F9	Delete a course	Secondary function	Android + iOS	Team	P1	Remove a course the user no longer needs.	At least one course exists.	"1. Open Stats > My courses
+2. Tap the trash icon of a course
+3. Confirm deletion"	Course is removed from the list and no longer accessible; associated data is cleared (DELETE /api/course/<id>).	Done	To be completed by the tester
+F10	View the gamified learning path	Critical feature	Android + iOS	Team	P0	Display the sequence of lesson nodes generated for a course.	Course has been processed (F6).	"1. From Home, tap ""Continue the lesson"" on the hero card
+2. Go to the Path screen"	Learning path is displayed as nodes linked by a curved line; locked/unlocked/completed state is consistent with progression.	Done	To be completed by the tester
+F11	Open a lesson node	Critical feature	Android + iOS	Team	P0	Access the content of a specific lesson from the path.	Learning path is displayed (F10).	"1. On the Path screen, tap an unlocked lesson node
+2. Open the Lesson screen"	Lesson content loads without error and matches the selected node; locked nodes cannot be opened.	Done	To be completed by the tester
+F12	Start a lesson	Critical feature	Android + iOS	Team	P0	Begin a lesson session and mark it as started server-side.	A lesson node is open (F11).	"1. Tap ""Start"" on the lesson
+2. Observe the first step of the lesson"	Lesson is marked as started (POST /api/lessons/<path_id>/<lesson_id>/start succeeds); first step is displayed.	Done	To be completed by the tester
+F13	Complete a lesson	Critical feature	Android + iOS	Team	P0	Finish all steps of a lesson and validate completion.	Lesson has been started (F12).	"1. Go through every step of the lesson
+2. Reach the end of the lesson
+3. Confirm completion"	"Lesson is marked completed (POST /api/lessons/<path_id>/<lesson_id>/complete succeeds); node shows the ""Completed"" chip; next node unlocks."	Done	To be completed by the tester
+F14	Answer a flashcard step (swipe)	Secondary function	Android + iOS	Team	P1	Review a flashcard using the swipe interaction.	A lesson containing a flashcard step is open.	"1. Read the flashcard
+2. Swipe right (know it) or left (don't know it)
+3. Move to the next card"	Swipe gesture is recognised; answer is recorded and the next card is shown.	Done	To be completed by the tester
+F15	Answer a quick quiz step	Secondary function	Android + iOS	Team	P1	Answer a multiple-choice question within a lesson.	A lesson containing a quick-quiz step is open.	"1. Read the question and options
+2. Select an answer
+3. Tap ""Validate"""	Correct/incorrect feedback is shown immediately with a short explanation; score/progress is updated.	Done	To be completed by the tester
+F16	Complete a speed-challenge step	Secondary function	Android + iOS	Team	P1	Answer a series of questions under a time constraint.	A lesson containing a speed-challenge step is open.	"1. Start the challenge
+2. Answer as many questions as possible before time runs out
+3. View the result screen"	Timer counts down correctly; final score is displayed and saved.	Done	To be completed by the tester
+F17	Go through a visual-discovery step	User interface	Android + iOS	Team	P1	Explore an illustrated/interactive explanation of a concept.	A lesson containing a visual-discovery step is open.	"1. Open the step
+2. Interact with the visual elements (tap/scroll)
+3. Move to the next step"	Visual content displays correctly and is navigable without errors.	Done	To be completed by the tester
+F18	Read an explanation step	User interface	Android + iOS	Team	P1	Display a text/illustrated explanation between exercises.	A lesson containing an explanation step is open.	"1. Open the step
+2. Read the explanation
+3. Tap ""Continue"""	Explanation text renders correctly; user can proceed to the next step.	Done	To be completed by the tester
+F19	Practice a spaced-repetition session	Critical feature	Android + iOS	Team	P0	Review due flashcards using the SM-2 spaced-repetition algorithm.	User has previously studied at least one course/lesson.	"1. Open the Revision screen
+2. Start a practice session (GET /api/revision/practice)
+3. Answer each card (POST /api/revision/answer)
+4. Finish the session"	Cards presented match those due for review; answers are recorded and scheduling is updated.	Done	To be completed by the tester
+F20	View revision forecast and due cards	Secondary function	Android + iOS	Team	P1	Check how many cards are due today and in the coming days, course by course.	User has flashcards in the spaced-repetition system.	"1. Open Stats
+2. Check the ""To review this week"" chart
+3. Tap today, then a future day
+4. Tap a course in the list"	Counts match GET /api/revision/forecast; every day (future days included) lists the courses and their number of cards; tapping a future day's course starts a free practice that does not change the schedule.	Done	To be completed by the tester
+F21	View mastered cards	Secondary function	Android + iOS	Team	P1	List flashcards the user has mastered.	User has answered enough cards correctly to master some of them.	"1. Open the Mastered screen
+2. Browse the list of mastered cards"	GET /api/revision/mastered returns and displays only cards that meet the mastery criteria.	Done	To be completed by the tester
+F22	View leeches (difficult cards)	Secondary function	Android + iOS	Team	P1	Identify flashcards the user repeatedly gets wrong.	User has answered some cards incorrectly multiple times.	"1. Open the Revision screen
+2. Open the ""Leeches"" view"	GET /api/revision/leeches lists cards with a high failure rate, consistent with the user's answer history.	Done	To be completed by the tester
+F23	Track overall progression	Critical feature	Android + iOS	Team	P0	Persist and display the user's progress across sessions.	User has completed at least one lesson/session.	"1. Complete a lesson or revision session (session-done)
+2. Log out
+3. Log back in
+4. Open the Progress screen"	Progression is saved server-side and correctly restored after logout/login.	Done	To be completed by the tester
+F24	Interact with the AI assistant	Critical feature	Android + iOS	Team	P0	Ask questions to the AI assistant; it keeps the context of the conversation.	User logged in; backend AI provider (Vertex AI) reachable.	"1. Open the AI Chat screen
+2. Ask a question (or tap a suggestion)
+3. Ask a follow-up question that refers to the previous answer
+4. Call POST /chat without a token"	Relevant answer within 10s; the follow-up answer uses the previous messages; POST /chat without authentication is refused.	Done	To be completed by the tester
+F25	View profile and account information	Critical feature	Android + iOS	Team	P0	Display the logged-in user's account data.	User logged in.	"1. Open the Account screen
+2. Check displayed information (name, email, 2x2 stats grid, league, member since)"	GET /api/account returns data consistent with the account used to log in; no text overflows or is cut.	Done	To be completed by the tester
+F26	Update profile avatar	Secondary function	Android + iOS	Team	P1	Change the user's avatar image.	User logged in; image file available.	"1. Open Account screen
+2. Tap the avatar
+3. Select an image
+4. Confirm upload"	POST /api/account/avatar succeeds; new avatar is displayed immediately and persists after reload.	Done	To be completed by the tester
+F27	View earned badges	Secondary function	Android + iOS	Team	P1	Display badges/achievements unlocked by the user.	User has performed actions that unlock badges.	"1. Open Account screen
+2. Open the Badges section"	GET /api/badges returns the badges actually earned, with correct unlock state.	Done	To be completed by the tester
+F28	View activity history	Secondary function	Android + iOS	Team	P1	Display a log of the user's recent activity.	User has performed at least one tracked action.	"1. Open Account screen
+2. Open the Activity section"	GET /api/activity lists recent actions in chronological order.	Done	To be completed by the tester
+F29	Reset learning progress	Secondary function	Android + iOS	Team	P1	Allow a user to reset their progression data.	User logged in with existing progress.	"1. Open Settings
+2. Select ""Reset progress""
+3. Confirm the action"	POST /api/account/reset-progress clears progression; Home/Path reflect the reset state.	Done	To be completed by the tester
+F30	Search and add a friend	Secondary function	Android + iOS	Team	P1	Find another user by name or exact email and send a friend request.	Both users have an account (visible as soon as they opened the app once).	"1. Open the Friends screen
+2. Search a user by part of the name, then by exact email
+3. Search by part of an email
+4. Send a friend request and accept it from the other account"	Name search is partial; email search only matches the exact address (a fragment returns nothing); the friendship is created after acceptance.	Done	To be completed by the tester
+F31	View the leaderboard	Secondary function	Android + iOS	Team	P1	Compare progress/score against other users or friends.	At least two users have activity/points.	"1. Open the Leaderboard screen
+2. Toggle between global and friends leaderboard"	GET /api/leaderboard and /api/friends/leaderboard return correctly ranked results.	Done	To be completed by the tester
+F32	Change app settings (incl. dark mode)	User interface	Android + iOS	Team	P1	Adjust app preferences such as theme.	User logged in.	"1. Open the Settings screen
+2. Toggle dark mode
+3. Navigate through a few screens"	Dark theme (background #15171f, surface #1c1f29) applies across the whole app; setting persists after restart.	Done	To be completed by the tester
+F33	Follow the onboarding tutorial	User interface	Android + iOS	Team	P1	Guide a first-time user through the app's main features.	First app launch / tutorial not yet completed.	"1. Launch the app for the first time
+2. Go through each tutorial step
+3. Finish or skip the tutorial"	Tutorial steps display in order; app remembers the tutorial has been seen and does not show it again.	Done	To be completed by the tester
+F35	Log out	Critical feature	Android + iOS	Team	P0	Securely end the user's session.	User logged in.	"1. Open Account
+2. Scroll down and tap ""Log out""
+3. Confirm if prompted"	User is redirected to the Login screen; protected screens are no longer accessible without logging in again.	Done	To be completed by the tester
+F36	Manage multiple AI chat conversations	Secondary function	Android + iOS	Team	P1	Create, switch between, and delete saved chat conversations.	User logged in; at least one previous chat message sent.	"1. Open AI Chat screen
+2. Open the history drawer
+3. Tap ""New"" to start a conversation
+4. Switch to a previous conversation
+5. Delete a conversation (confirm in the app dialog)
+6. Log in with another account on the same phone"	Conversations are grouped by date; switching loads the right history; delete asks for confirmation in the app's own dialog; another account on the same phone never sees these conversations. Note: stored on the device until F78.	Done	To be completed by the tester
+F37	Send an attachment in the AI chat	Secondary function	Android + iOS	Team	P1	Attach an image or a PDF to a message so the AI answers about it.	AI Chat screen open; JPEG/PNG/WebP image or PDF (7 MB max) on the device.	"1. Tap the paperclip, then Image or Document
+2. Pick a file and send (with or without text)
+3. Try a file over 7 MB, then a 4th attachment"	The file is sent to the AI, which answers about its content; files over 7 MB or more than 3 attachments are refused with a clear message.	Done	To be completed by the tester
+F38	Change account password	Secondary function	Android + iOS	Team	P1	Update the password from within the app (different from the forgot-password flow).	User logged in.	"1. Open Settings
+2. Go to password section
+3. Enter new password and confirmation
+4. Submit"	Password is updated; user can log in again with the new password; mismatched confirmation is rejected with a clear error.	Done	To be completed by the tester
+F39	Configure streak and revision reminders	Secondary function	Android + iOS	Team	P1	Enable notifications reminding the user to keep their streak or to revise, at a chosen time.	User logged in; notification permission granted (Android 13+ and iOS ask at runtime).	"1. Open Settings
+2. Enable streak and revision reminders
+3. Tap ""Reminder time"", pick hours and minutes or a shortcut (Morning, Noon, Evening, Night)
+4. Validate, then trigger a test notification"	Toggles and chosen time (hours + minutes) persist; the notification arrives at that time; refusing the permission shows a clear message.	Done	To be completed by the tester
+F40	Track weekly XP goal and progress	Secondary function	Android + iOS	Team	P1	Display the user's weekly XP objective and current progress toward it.	User has completed at least one XP-earning action this week.	"1. Open the Progress screen
+2. Check the weekly goal indicator"	Weekly goal and progress values are consistent with actions performed during the current week.	Done	To be completed by the tester
+F41	View league based on XP	Secondary function	Android + iOS	Team	P1	Show the user's league/tier derived from their total XP.	User has an XP total (even zero).	"1. Open Progress or Account screen
+2. Check the displayed league"	League shown matches the XP-to-league mapping; league updates when XP crosses a threshold.	Done	To be completed by the tester
+F42	View personal rank on the leaderboard	Secondary function	Android + iOS	Team	P1	Display the user's own numeric rank within the global leaderboard.	At least a few users have XP/activity.	"1. Open the Leaderboard screen
+2. Locate the ""your rank"" indicator"	Displayed rank matches the user's actual position among all users.	Done	To be completed by the tester
+F72	Stay logged in after restarting the app	Critical feature	Android + iOS	Team	P0	Keep the Firebase session after the app is closed or the phone restarts.	User logged in.	"1. Log in
+2. Kill the app from the task switcher
+3. Reopen the app
+4. Wait 1h+ (token expiry) and call any screen using the API"	User lands directly on Home without logging in again; API calls keep working after the ID token is refreshed.	Done	To be completed by the tester
+F84	Follow a lesson with its own content and a real score	Critical feature	Android + iOS	Team	P0	Each Anatomy lesson has its own content; the end screen shows the real score.	Path Anatomy available.	"1. Open lessons 1, 2 and 4
+2. Go through explanation, cards, visual quiz, quick quiz and timed challenge
+3. Answer some questions wrong on purpose"	Each lesson shows different content; the visual quiz zones are on the right bones; wrong answers show the correct one and an explanation; the final score matches the answers.	Done	To be completed by the tester
+F85	Revision questions in random order	Secondary function	Android + iOS	Team	P1	Avoid learning the order of questions or the position of the right answer.	At least 3 questions due.	"1. Start a revision session
+2. Note the order of questions and answers
+3. Start another session"	Questions and answer options appear in a different order each session; answers are still graded correctly.	Done	To be completed by the tester
+F86	Paths announced but not available yet	User interface	Android + iOS	Team	P2	Show upcoming paths without letting the user open an empty path.	None.	"1. Open Home
+2. Look at Cardiology, Neurology and Pharmacology"	"They are shown as ""Coming soon"" and can never be opened, even after finishing Anatomy."	Done	To be completed by the tester
+F83	Redesign the mobile app (corrected Figma mockup)	User interface	Android + iOS	Arslan, Axel	P0	Apply the corrected Figma mockup and the app's design system to every screen.	"Figma ""MedFlow — Maquette corrigée""."	"1. Open every screen in light and dark mode
+2. Check text contrast and touch targets
+3. Check top/bottom spacing on a phone with a gesture bar"	Done: tab bar, Home, Path, lessons, Upload, course detail, Stats, Revision, Mastered, AI Chat, Account, Settings, Login/Register/Forgot password. To check: Friends, Leaderboard, Progress, Search, tutorial, dark mode.	In progress	To be completed by the tester
+F45	Voice input for the AI chat	Secondary function	Android + iOS	Axel (mobile), Armod (backend STT)	P1	Let the user speak a question to the AI assistant instead of typing it (recording + transcription).	Voice output (text-to-speech) already works; recording UI exists but transcription is not wired.	"1. Open AI Chat screen
+2. Tap the microphone
+3. Speak a question
+4. Check it is transcribed and sent
+5. Refuse the microphone permission and retry"	Speech is accurately transcribed, sent as a normal message and answered; a refused permission shows a clear message instead of failing silently.	In progress	To be completed by the tester
+F46	Improved onboarding experience	Secondary function	Android + iOS	Axel	P1	Rework the first-time tutorial to be clearer/shorter and better convert new users into active learners.	"A basic tutorial and a ""replay tutorial"" option already exist."	"1. Reset onboarding state (new account or replay tutorial)
+2. Go through the revised onboarding flow
+3. Note drop-off points or confusing steps"	New users understand the app's core value and import their first PDF during onboarding.	In progress	To be completed by the tester
+F67	Delete account permanently	Critical feature	Android + iOS	Arslan (backend + Android), Grégoire (iOS)	P0	Let users permanently delete their account and associated data (GDPR right to erasure; mandatory on the App Store, guideline 5.1.1(v)).	User logged in.	"1. Open Settings
+2. Select ""Delete my account""
+3. Re-enter password / re-authenticate
+4. Confirm the irreversible action
+5. Attempt to log back in"	Firebase account, courses, progression, friends and avatar are deleted; login with the old credentials fails.	Not started	To be completed by the tester
+F81	Handle errors and edge cases	Critical feature	Android + iOS	All	P0	Make sure every critical flow fails gracefully.	App installed.	"1. Log in with a wrong password / invalid email
+2. Upload a corrupted PDF and a PDF over the size limit
+3. Cut the network during an upload and during a chat
+4. Send an empty chat message"	Each case shows a clear, translated error message; no crash, no infinite spinner; the user can retry.	Not started	To be completed by the tester
+F82	Install the app from the stores	Critical feature	Android / iOS	Arslan (Play Store), Grégoire (TestFlight)	P0	Distribute the app to testers through the official stores instead of APK/Expo Go.	EAS builds configured; Play Console and Apple Developer accounts.	"1. Join the Play Store internal test track (Android) or TestFlight (iOS)
+2. Install the app
+3. Log in and open each tab"	App installs from the store, launches without crash and connects to the production backend.	Not started	To be completed by the tester
+F48	Subscribe to Premium (in-app purchase)	Critical feature	Android / iOS	Grégoire (StoreKit), Arslan (Play Billing + backend)	P1	Let a user pay for Premium or the University plan through Apple / Google in-app purchase (mandatory for digital content).	F47 paywall; store products created; backend entitlement check (e.g. RevenueCat webhook).	"1. Open the paywall
+2. Select a paid plan
+3. Complete the store payment sheet (sandbox account)
+4. Restart the app
+5. Tap ""Restore purchases"" on a new device"	Payment completes; the account is upgraded server-side and premium limits are lifted immediately; restore works.	Not started	To be completed by the tester
+F47	View plans in the app (paywall)	Secondary function	Android + iOS	Axel	P1	Display the available plans (Free / Premium / University) inside the mobile app.	None.	"1. Reach a free-plan limit or open Account > Plans
+2. Check the three plans and their prices"	Free, Premium (3,99 €/month) and University (19,99 €/year) are shown with prices taken from the store (localised currency).	Not started	To be completed by the tester
+F68	Sign in with Google	Secondary function	Android / iOS	Arslan (Android), Grégoire (iOS)	P1	Let users register/log in using their Google account.	Firebase Google provider enabled; SHA-1 (Android) and iOS client ID configured.	"1. On Login, tap ""Continue with Google""
+2. Complete the Google sign-in sheet
+3. Verify access to the app
+4. Log out and log in again with Google"	User is authenticated and lands on Home; account is created on first use and reused afterwards.	Not started	To be completed by the tester
+F71	Sign in with Apple	Secondary function	iOS	Grégoire	P1	Offer Apple sign-in on iOS (mandatory on the App Store when Google sign-in is offered, guideline 4.8).	F68 shipped; Apple provider enabled in Firebase.	"1. On iOS Login, tap ""Continue with Apple""
+2. Complete Face ID / password
+3. Choose ""Hide my email"" and verify access"	"User is authenticated; works with ""Hide my email""; same account on next login."	Not started	To be completed by the tester
+F75	"Import a PDF from another app (""Open with MedFlow"")"	Secondary function	Android / iOS	Arslan (Android intent), Grégoire (iOS share extension)	P1	Import a course directly from Files, Drive, Gmail or WhatsApp.	User logged in; F5 works.	"1. In another app, open a PDF
+2. Tap Share / Open with > MedFlow
+3. Check the Upload screen opens with the file selected
+4. Tap ""Generate content"""	MedFlow opens on the Upload screen with the shared PDF pre-selected; generation works as in F5.	Not started	To be completed by the tester
+F80	Platform-native navigation	User interface	Android / iOS	Arslan (Android), Grégoire (iOS)	P1	Respect the Android back button and the iOS swipe-back gesture everywhere.	User logged in.	"1. Android: press back on every screen, modal, bottom sheet and lesson
+2. iOS: swipe from the left edge on every stacked screen"	Back closes modals/sheets first, then goes to the previous screen; it never exits the app from a sub-screen; lessons ask before quitting.	Not started	To be completed by the tester
+F74	Revise offline	Secondary function	Android + iOS	Axel (mobile), Armod (sync)	P1	Read courses and revise without network.	At least one course loaded once while online.	"1. Open Stats once online
+2. Enable airplane mode
+3. Open Stats > My courses and a course
+4. Start a revision session"	"Done: course list and content (summary, flashcards, quiz key) are readable offline with an ""Offline"" banner. To do: answering revision questions offline (queued and synced later)."	In progress	To be completed by the tester
+F78	Sync AI conversations across devices	Secondary function	Android + iOS	Armod (backend), Axel (mobile)	P1	Store chat conversations server-side instead of only on the device.	User logged in; F36.	"1. Chat on phone A
+2. Log in on phone B (or reinstall)
+3. Open the history drawer"	Conversations from phone A appear on phone B with the same messages and order.	Not started	To be completed by the tester
+F55	Get detailed feedback on a wrong quiz answer	Secondary function	Android + iOS	Armod (generation), Axel (UI)	P1	Show why an answer was wrong, not just a correct/incorrect flag.	Extends the existing quiz step.	"1. Answer a quiz question incorrectly
+2. Check the feedback shown"	A short, course-relevant explanation of the correct answer is shown after validation.	Not started	To be completed by the tester
+F54	Tag courses by medical topic	Secondary function	Android + iOS	Armod (backend), Axel (UI)	P1	Organise courses using medical subject tags (cardiology, pneumology…).	At least one course exists.	"1. Open a course
+2. Add one or more topic tags (or accept the suggested one)
+3. Go to Stats > My courses and filter by tag"	Tags are saved on the course; filtering returns only matching courses.	Not started	To be completed by the tester
+F58	Complete daily/weekly quests	Secondary function	Android + iOS	Armod (backend), Axel (UI)	P1	"Give the user short-term objectives (e.g. ""revise 3 courses this week"") with a reward."	Extends the existing XP/badge system.	"1. Open Home
+2. Check current quests
+3. Perform the required action
+4. Verify quest completion"	Quest progress updates as the action is performed; XP/badge reward is granted once.	Not started	To be completed by the tester
+F64	Manage an exam calendar with reminders	Secondary function	Android + iOS	Axel (mobile), Armod (backend)	P1	Let users log upcoming exams and get revision reminders.	F39 notifications work.	"1. Open the exam calendar
+2. Add an exam with a date and linked course(s)
+3. Wait for/trigger a reminder"	Exam is saved; reminders arrive before the exam; linked courses are prioritised in revision.	Not started	To be completed by the tester
+F60	Accessibility settings (contrast, text size, screen reader)	User interface	Android / iOS	Grégoire (VoiceOver), Arslan (TalkBack)	P1	Make the app usable with high contrast, large system font and screen readers.	Merges former F60 (high contrast) and F61 (font size).	"1. Set the system font size to the maximum
+2. Enable high-contrast mode in Settings
+3. Navigate Home > Lesson > Chat with VoiceOver / TalkBack"	Text scales without being cut; contrast increases app-wide; every button has a spoken label and the focus order is logical.	Not started	To be completed by the tester
+F66	Export personal data (GDPR)	Secondary function	Android + iOS	Armod	P1	Let users download a copy of their personal data held by MedFlow.	User logged in.	"1. Open Settings
+2. Select ""Export my data""
+3. Open the shared file
+4. Check its content"	A JSON/ZIP file with account, courses, progress and chats is generated and shared via the native share sheet.	Not started	To be completed by the tester
+F73	Verify email address	Secondary function	Android + iOS	Armod (backend), Axel (mobile)	P1	Make sure new accounts use a real email (needed for password reset and F63).	New account (F1).	"1. Register
+2. Check the verification email
+3. Click the link
+4. Return to the app"	A verification email is sent; the app shows a reminder banner until the email is verified, then hides it.	Not started	To be completed by the tester
+F76	Open the app from a link (deep links)	Secondary function	Android + iOS	Axel (mobile), Arslan (backend)	P1	Open a specific screen from a link (friend invite, shared course, referral).	App installed.	"1. Tap a medflow:// or https link to a friend invite
+2. Tap a link to a shared course
+3. Tap the same links with the app not installed"	The app opens on the right screen; if not installed, the link leads to the store page.	Not started	To be completed by the tester
+F49	Import a course from Word, PowerPoint or an image	Critical feature	Android + iOS	Armod (backend), Axel (picker)	P1	Extend course import beyond PDF.	Extends the existing upload/processing pipeline.	"1. Tap ""+"" > Upload a course
+2. Select a .docx, .pptx or a photo
+3. Tap ""Generate content"""	File is accepted, text is extracted and a course is generated as for a PDF; unsupported types show a clear error.	Not started	To be completed by the tester
+F50	OCR a scanned or photographed document	Secondary function	Android + iOS	Armod	P1	Extract text from scanned PDFs or photos of printed courses.	Requires an OCR step in the extraction pipeline.	"1. Upload a scanned PDF or a photo (camera)
+2. Wait for processing
+3. Check the generated content"	Text is extracted with acceptable accuracy; generated content stays coherent.	Not started	To be completed by the tester
+F77	Rename or edit a course	Secondary function	Android + iOS	Armod (backend), Axel (UI)	P2	Fix a badly generated title or edit a flashcard.	At least one course exists.	"1. Open a course
+2. Rename it
+3. Edit one flashcard question/answer
+4. Reopen the course"	Changes are saved server-side and visible everywhere (Home, Stats, revision).	Not started	To be completed by the tester
+F51	Export a revision sheet as PDF	Secondary function	Android + iOS	Armod (generation), Axel (share)	P2	Let the user download a nicely formatted PDF summary of a course.	A course with a generated summary exists.	"1. Open a course
+2. Tap the share icon > ""Export as PDF""
+3. Open or share the file"	A styled, readable PDF with the summary and key points is generated and shared via the native share sheet.	Not started	To be completed by the tester
+F53	Set quiz difficulty level	Secondary function	Android + iOS	Armod (generation), Axel (UI)	P2	Let the user choose easy/medium/hard for generated quizzes.	A course with a generated quiz exists.	"1. Open a course's quiz settings
+2. Select a difficulty level
+3. Start the quiz"	"Questions match the selected difficulty (e.g. more plausible distractors on ""hard"")."	Not started	To be completed by the tester
+F56	Share a course via link	Secondary function	Android + iOS	Arslan (backend), Axel (UI)	P2	Share one of your courses with another person.	A course exists; F76.	"1. Open a course
+2. Tap ""Share""
+3. Send the link
+4. Open it as another user"	The link gives a read-only copy of the course; the owner's data is unaffected.	Not started	To be completed by the tester
+F57	Challenge a friend on a quiz	Secondary function	Android + iOS	Armod (backend), Axel (UI)	P2	Compete with a friend on the same quiz and compare scores.	Existing friendship (F30).	"1. Open a course's quiz
+2. Tap ""Challenge a friend""
+3. Pick a friend
+4. Both complete the quiz
+5. Check the comparison"	Both scores are recorded and the result is displayed to both users.	Not started	To be completed by the tester
+F65	Invite a friend via referral code	Secondary function	Android + iOS	Arslan (backend), Axel (UI)	P2	Invite others with a personal referral code, with a reward on signup.	F76 deep links.	"1. Open the referral section
+2. Share the referral link
+3. Have a new user register with it
+4. Check the reward"	New account is linked to the referrer; both receive the reward once.	Not started	To be completed by the tester
+F52	Detect duplicate courses	Secondary function	Android + iOS	Armod	P2	Warn the user when an uploaded course is very similar to one already in their library.	At least one course exists.	"1. Upload a course
+2. Upload the same or a near-identical document again"	The app warns and proposes to open the existing course, replace it or keep both.	Not started	To be completed by the tester
+F63	Receive a weekly progress email	Secondary function	Android + iOS	Armod	P2	Send users a weekly summary of their activity by email.	Email sending service + scheduled job; F73.	"1. Use the app during a week
+2. Wait for the weekly email
+3. Compare with actual activity"	Email arrives on schedule with correct XP, streak and completed lessons; unsubscribe link works.	Not started	To be completed by the tester
+F69	Track progress by medical specialty	Secondary function	Android + iOS	Armod (backend), Axel (UI)	P2	Show progression per medical topic instead of only globally.	F54 course tags.	"1. Tag several courses by specialty
+2. Study across them
+3. Open Stats per-specialty view"	XP, mastery and due cards are correctly broken down per tag.	Not started	To be completed by the tester
+F79	Home-screen widget	User interface	Android / iOS	Grégoire (iOS), Arslan (Android)	P2	Show the streak and number of cards due on the phone home screen.	Requires an Expo dev client / config plugin.	"1. Add the MedFlow widget to the home screen
+2. Complete a revision
+3. Check the widget"	Widget shows streak and due cards, updates after a session, and opens the Revision screen when tapped.	Not started	To be completed by the tester
+F43	Interactive clinical cases	Critical feature	Android + iOS	—	P3	Simulated clinical cases (scenario, decisions, feedback).	Format, scoring rules and medical content source to define (see issue #76).	"1. Open a clinical case
+2. Read the scenario
+3. Make decisions
+4. Review feedback"	User completes a case end-to-end with feedback consistent with the choices made.	Postponed	To be completed by the tester

@@ -21,6 +21,7 @@ import { useTheme } from '../../theme/ThemeContext';
 import type { ThemeColors } from '../../theme/colors';
 import { getAuthHeaders } from '../../utils/authHeaders';
 import { appAlert } from '../../utils/appAlert';
+import { offerPlans } from '../../utils/upgradePrompt';
 import { errorMessage, fetchWithTimeout, readJsonOrThrow } from '../../utils/network';
 import { useScreenInsets } from '../navigation/constants';
 import { StateView } from '../ui/StateView';
@@ -283,6 +284,7 @@ function NewCaseSheet({
       onCreated(caseId);
     } catch (err) {
       setError(errorMessage(err, 'Le cas n’a pas pu être créé.'));
+      if ((err as { upgrade?: boolean }).upgrade) offerPlans((err as Error).message, onClose);
     } finally {
       setBusy(false);
     }

@@ -1631,6 +1631,42 @@ paths:
           description: Succès
         '401':
           description: Token manquant ou invalide
+  /api/subscription:
+    get:
+      tags:
+      - Offres et abonnement
+      summary: Offre de l'utilisateur et plafonds de chaque offre.
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
+  /api/subscription/demo:
+    post:
+      tags:
+      - Offres et abonnement
+      summary: 'Démonstration sans paiement. Body: {"plan": "premium" | "free"}.'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
+  /api/subscription/sync:
+    post:
+      tags:
+      - Offres et abonnement
+      summary: 'Après un achat ou une restauration : relit l''abonnement auprès de RevenueCat.'
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          description: Succès
+        '401':
+          description: Token manquant ou invalide
   /api/users/blocked:
     get:
       tags:
@@ -1710,6 +1746,14 @@ paths:
           description: Succès
         '401':
           description: Token manquant ou invalide
+  /api/webhooks/revenuecat:
+    post:
+      tags:
+      - Offres et abonnement
+      summary: Webhook RevenueCat (achat, renouvellement, expiration, transfert).
+      responses:
+        '200':
+          description: Succès
   /avatars/{filename}:
     get:
       tags:

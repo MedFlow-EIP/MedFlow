@@ -108,7 +108,9 @@ export function HomeScreen({ navigation, route }: HomeScreenProps) {
     return () => {
       cancelled = true;
     };
-  }, [user, heroPath?.id]);
+    // heroPath change d'objet à chaque rechargement des parcours (retour sur
+    // l'écran) : la prochaine leçon est alors relue.
+  }, [user, heroPath]);
 
   const handlePathPress = (path: Path) => {
     if (!path.isLocked) {

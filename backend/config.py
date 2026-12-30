@@ -48,6 +48,18 @@ class Config:
     AI_CHAT_PER_DAY = int(os.getenv("AI_CHAT_PER_DAY", "60"))
     AI_PROCESS_PER_HOUR = int(os.getenv("AI_PROCESS_PER_HOUR", "5"))
     AI_PROCESS_PER_DAY = int(os.getenv("AI_PROCESS_PER_DAY", "10"))
+    # Offre gratuite (F47/F48) : plafonds sur 24 h. Les AI_*_PER_DAY ci-dessus et
+    # ci-dessous sont ceux des offres payantes (Premium et Université).
+    AI_FREE_CHAT_PER_DAY = int(os.getenv("AI_FREE_CHAT_PER_DAY", "15"))
+    AI_FREE_PROCESS_PER_DAY = int(os.getenv("AI_FREE_PROCESS_PER_DAY", "3"))
+    AI_FREE_CASE_PER_DAY = int(os.getenv("AI_FREE_CASE_PER_DAY", "3"))
+    # Achats in-app, vérifiés auprès de RevenueCat (vide = aucun achat possible).
+    REVENUECAT_SECRET_KEY = os.getenv("REVENUECAT_SECRET_KEY", "")
+    # Valeur exacte de l'en-tête Authorization envoyé par le webhook RevenueCat.
+    REVENUECAT_WEBHOOK_AUTH = os.getenv("REVENUECAT_WEBHOOK_AUTH", "")
+    # Achat de démonstration (recette de l'ATP) : active une offre SANS paiement.
+    # À laisser désactivé hors évaluation.
+    DEMO_PURCHASES = os.getenv("DEMO_PURCHASES", "false").lower() == "true"
     # Cas cliniques générés par l'IA (F43).
     AI_CASE_PER_HOUR = int(os.getenv("AI_CASE_PER_HOUR", "5"))
     AI_CASE_PER_DAY = int(os.getenv("AI_CASE_PER_DAY", "15"))
@@ -96,6 +108,12 @@ class TestingConfig(Config):
     AI_CASE_PER_HOUR = 1000
     AI_CASE_PER_DAY = 1000
     AI_GLOBAL_PER_DAY = 100000
+    AI_FREE_CHAT_PER_DAY = 1000
+    AI_FREE_PROCESS_PER_DAY = 1000
+    AI_FREE_CASE_PER_DAY = 1000
+    REVENUECAT_SECRET_KEY = ""
+    REVENUECAT_WEBHOOK_AUTH = ""
+    DEMO_PURCHASES = False
     SEARCH_PER_MINUTE = 1000
     FRIEND_REQUESTS_PER_DAY = 1000
     # Jamais de vraie notification push pendant les tests.
