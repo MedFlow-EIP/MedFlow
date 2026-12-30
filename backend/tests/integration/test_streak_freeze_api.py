@@ -32,7 +32,8 @@ def test_lost_streak_is_shown_as_zero(client, db):
 
 def test_lesson_after_missed_day_uses_freeze(client, db):
     _set_stats(db, 5, 2, 1)
-    db.complete_lesson("u1", "lecon-inconnue")
+    db.ensure_user_lessons("u1")
+    db.complete_lesson("u1", "1")
     with db.connection() as conn:
         row = conn.execute("SELECT streak, streak_freezes FROM user_stats WHERE uid='u1'").fetchone()
     assert (row["streak"], row["streak_freezes"]) == (6, 0)

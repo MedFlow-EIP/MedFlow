@@ -23,6 +23,7 @@ import { getAuthHeaders } from "../../utils/authHeaders";
 import { scheduleReminderIfNeeded } from "../../utils/streakNotifications";
 
 import { useScreenInsets } from '../navigation/constants';
+import { PlanBanner } from '../PlanBanner';
 import { appAlert } from '../../utils/appAlert';
 import { unregisterPushNotifications } from '../../utils/pushNotifications';
 import { logEvent } from '../../utils/analytics';
@@ -383,6 +384,8 @@ export function AccountScreen() {
           <View style={styles.statsRow}>{statCards.slice(0, 2).map(renderStatCard)}</View>
           <View style={styles.statsRow}>{statCards.slice(2).map(renderStatCard)}</View>
         </View>
+
+        <PlanBanner />
 
         {/* Badges */}
         <Text style={styles.sectionTitle} accessibilityRole="header">Badges</Text>

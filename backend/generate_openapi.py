@@ -31,6 +31,7 @@ TAGS = {
     "challenges": "Défis",
     "flashcards": "Flashcards",
     "cases": "Cas cliniques",
+    "subscription": "Offres et abonnement",
 }
 PARAM = re.compile(r"<(?:(\w+):)?(\w+)>")
 

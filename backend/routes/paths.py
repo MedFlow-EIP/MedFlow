@@ -76,5 +76,8 @@ def start_lesson(path_id, lesson_id):
 def complete_lesson(path_id, lesson_id):
     """Mark a lesson as completed and unlock the next one."""
     current_app.db.upsert_user_profile(g.uid, g.display_name)
-    new_badges = current_app.db.complete_lesson(g.uid, lesson_id)
-    return jsonify({"success": True, "newBadges": new_badges})
+    current_app.db.ensure_user_lessons(g.uid)
+    new_badges = current_app.db.complete_lesson(g.uid, lesson_id, path_id)
+    if new_badges is None:
+        return jsonify({"error": "Cette leçon n'est pas encore débloquée"}), 403
+    return jsonify({"success": True, "newBadges": new_badges})

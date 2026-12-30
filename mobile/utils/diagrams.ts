@@ -38,7 +38,6 @@ export function stripDiagrams(text: string): string {
 const SVG_ELEMENTS = new Set([
   'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'text', 'tspan',
   'defs', 'marker', 'lineargradient', 'radialgradient', 'stop', 'clippath', 'mask', 'pattern', 'symbol',
-  'title', 'desc',
 ]);
 
 /** Attributs d'une balise, sans gestionnaires d'événements ni liens vers l'extérieur. */
@@ -72,11 +71,14 @@ export function sanitizeSvg(raw: string): string | null {
   const svg = (raw || '').trim();
   if (!/^<svg[\s>]/i.test(svg) || !/<\/svg>\s*$/i.test(svg) || svg.length > MAX_SVG_CHARS) return null;
   return svg
+    // Commentaires retirés : neutralisés, ils deviendraient du texte hors de
+    // <text>, qui fait planter l'affichage natif. Idem pour <title> et <desc>.
+    .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/&(?![a-zA-Z]+;|#\d+;|#x[\da-fA-F]+;)/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     // Contenu des scripts, styles et HTML embarqué retiré (il apparaîtrait sinon en texte).
-    .replace(/&lt;(script|style|foreignObject|iframe)\b[\s\S]*?&lt;\/\1\s*&gt;/gi, '')
+    .replace(/&lt;(script|style|foreignObject|iframe|title|desc)\b[\s\S]*?&lt;\/\1\s*&gt;/gi, '')
     .replace(
       /&lt;(\/?)([A-Za-z][\w:-]*)((?:(?!&lt;|&gt;)[\s\S])*?)(\/?)&gt;/g,
       (_tag, close: string, name: string, attributes: string, selfClosing: string) => {

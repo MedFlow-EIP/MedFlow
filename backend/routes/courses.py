@@ -354,6 +354,11 @@ def _generate_course(app, uid: str, job: dict) -> dict:
 
     flashcards = _clean_flashcards(results["flashcards"])
     quiz = _clean_quiz(results["quiz"])
+    if bool(flashcards) != bool(quiz):
+        # Une des deux générations a échoué (IA saturée) : mieux vaut le dire
+        # que d'enregistrer un cours incomplet, ou d'écraser celui régénéré.
+        missing = "le quiz n'a pas pu être créé" if not quiz else "les flashcards n'ont pas pu être créées"
+        raise GenerationError(f"La génération est incomplète : {missing}. Réessaie dans un instant.", 502)
     if not flashcards and not quiz:
         # Rien d'exploitable : on n'enregistre pas un cours vide.
         raise GenerationError(

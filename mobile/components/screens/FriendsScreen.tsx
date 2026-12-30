@@ -52,6 +52,7 @@ export function FriendsScreen() {
   const [query, setQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [received, setReceived] = useState<PendingRequest[]>([]);
@@ -108,9 +109,12 @@ export function FriendsScreen() {
         { headers: await getAuthHeaders(user) }
       );
       const data = await res.json();
+      setSearchError(res.ok ? null : data.error || 'Recherche impossible. Réessaie.');
       setSearchResults(Array.isArray(data.results) ? data.results : []);
     } catch (err) {
       console.error('Erreur recherche:', err);
+      setSearchError('Recherche impossible. Vérifie ta connexion.');
+      setSearchResults([]);
     } finally {
       setSearching(false);
     }
@@ -240,10 +244,11 @@ export function FriendsScreen() {
       {query.trim().length >= 2 ? (
         <FlatList
           data={searchResults}
+          keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => item.uid}
           contentContainerStyle={[styles.listContent, { paddingBottom: insetBottom + 16 }]}
           ListEmptyComponent={
-            !searching ? <Text style={styles.emptyText}>Aucun résultat</Text> : null
+            !searching ? <Text style={styles.emptyText}>{searchError ?? 'Aucun résultat'}</Text> : null
           }
           renderItem={({ item }) => (
             <View style={styles.row}>
@@ -554,4 +559,4 @@ function makeStyles(colors: ThemeColors) {
       justifyContent: 'center',
     },
   });
-}
+}

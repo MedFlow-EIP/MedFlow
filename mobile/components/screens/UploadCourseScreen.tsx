@@ -27,6 +27,7 @@ import {
 } from "../course/CourseContent";
 import { useScreenInsets } from "../navigation/constants";
 import { appAlert } from '../../utils/appAlert';
+import { offerPlans, openPlans } from '../../utils/upgradePrompt';
 import { errorMessage, fetchWithTimeout, readJsonOrThrow } from '../../utils/network';
 import { dismissImportJob, startBackgroundImport, useImportJobs } from '../../utils/importJobs';
 
@@ -177,6 +178,7 @@ export function UploadCourseScreen() {
     let started = 0;
     const skipped: string[] = [];
     let stopReason = "";
+    let upgrade = false;
     for (const f of files) {
       const formData = new FormData();
       formData.append("file", { uri: f.uri, name: f.name, type: f.mimeType } as any);
@@ -187,6 +189,7 @@ export function UploadCourseScreen() {
         else started += 1;
       } catch (err) {
         stopReason = errorMessage(err, "Import impossible.");
+        upgrade = !!(err as { upgrade?: boolean }).upgrade;
         // Quota ou réseau : les fichiers suivants échoueraient aussi.
         break;
       }
@@ -199,6 +202,7 @@ export function UploadCourseScreen() {
     ].filter(Boolean);
     appAlert(started ? "Imports lancés" : "Aucun import lancé", lines.join("\n\n"), [
       { text: "OK", onPress: () => started && navigation.goBack() },
+      ...(upgrade ? [{ text: "Voir les offres", onPress: openPlans }] : []),
     ]);
   };
 
@@ -287,6 +291,7 @@ export function UploadCourseScreen() {
     } catch (err) {
       setError(errorMessage(err, "La génération a échoué. Réessaie."));
       setLoading(false);
+      if ((err as { upgrade?: boolean }).upgrade) offerPlans((err as Error).message);
     }
   };
 

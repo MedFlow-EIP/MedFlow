@@ -13,6 +13,7 @@ import json
 import logging
 import os
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -23,6 +24,12 @@ from user_clock import user_offset_minutes, user_today
 
 
 logger = logging.getLogger(__name__)
+
+
+def _fold(text: str) -> str:
+    """Texte sans majuscules ni accents, pour comparer « néphron » et « nephron »."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 @dataclass
@@ -705,6 +712,20 @@ class Database:
                 """
             )
 
+            # Abonnement payant en cours (F48) : absence de ligne = offre gratuite.
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS subscriptions (
+                    uid TEXT PRIMARY KEY,
+                    plan TEXT NOT NULL,
+                    expires_at TEXT,
+                    store TEXT,
+                    product_id TEXT,
+                    updated_at TEXT NOT NULL
+                )
+                """
+            )
+
             # Quêtes (F58) : une récompense par quête et par période (jour / semaine).
             conn.execute(
                 """
@@ -731,7 +752,9 @@ class Database:
     def transaction(self) -> Iterator[sqlite3.Connection]:
         with self.connection() as conn:
             try:
-                conn.execute("BEGIN")
+                # IMMEDIATE : les écritures concurrentes attendent leur tour au lieu
+                # d'échouer (« database is locked ») en passant de lecture à écriture.
+                conn.execute("BEGIN IMMEDIATE")
                 yield conn
                 conn.commit()
             except Exception:
@@ -1451,19 +1474,30 @@ class Database:
         missed = ((today or user_today()) - date.fromisoformat(last_activity)).days - 1
         return streak if missed <= (freezes or 0) else 0
 
-    def complete_lesson(self, uid: str, lesson_id: str) -> List[Dict]:
+    def complete_lesson(self, uid: str, lesson_id: str, path_id: Optional[str] = None) -> Optional[List[Dict]]:
         """Marque une leçon comme complétée, met à jour XP/streak, journalise
         l'activité et débloque les badges éligibles. Renvoie les badges
-        nouvellement débloqués (liste vide si aucun)."""
+        nouvellement débloqués (liste vide si aucun), ou None si la leçon est
+        verrouillée ou inconnue. L'XP n'est donnée qu'à la première
+        complétion : rejouer une leçon entretient la série, sans plus."""
 
         with self.transaction() as conn:
+
+            state = conn.execute(
+                "SELECT path_id, status FROM user_lessons WHERE uid=? AND lesson_id=?",
+                (uid, lesson_id)
+            ).fetchone()
+            if not state or state["status"] == "locked" or path_id not in (None, state["path_id"]):
+                return None
+            first_time = state["status"] == "available"
+            path_id = state["path_id"]
 
             lesson = conn.execute(
                 "SELECT xp, lesson_id, title FROM lessons WHERE lesson_id=?",
                 (lesson_id,)
             ).fetchone()
 
-            xp = lesson["xp"] if lesson else 10
+            xp = (lesson["xp"] if lesson else 10) if first_time else 0
             lesson_title = lesson["title"] if lesson else "Leçon"
 
             conn.execute(
@@ -1512,13 +1546,7 @@ class Database:
                 (new_streak, today.isoformat(), freezes, uid)
             )
 
-            path_id_row = conn.execute(
-                "SELECT path_id FROM user_lessons WHERE uid=? AND lesson_id=?",
-                (uid, lesson_id)
-            ).fetchone()
-            path_id = path_id_row["path_id"] if path_id_row else None
-
-            if path_id_row:
+            if first_time:
                 next_lesson = conn.execute(
                     """
                     SELECT lesson_id
@@ -1552,7 +1580,7 @@ class Database:
             uid,
             "lesson_completed",
             lesson_title,
-            f"+{xp} XP",
+            f"+{xp} XP" if first_time else "Leçon revue",
             xp_gained=xp,
         )
         # Copie analytique (distincte du feed "Actions récentes" ci-dessus) —
@@ -1729,12 +1757,12 @@ class Database:
         if not query:
             return []
 
-        needle = query.lower()
+        needle = _fold(query)
         courses = self.fetch_courses(uid)
         results: List[Dict] = []
 
         for course in courses:
-            if needle in (course.nom or "").lower():
+            if needle in _fold(course.nom or ""):
                 results.append({
                     "course_id": course.id,
                     "course_nom": course.nom,
@@ -1745,7 +1773,7 @@ class Database:
             for idx, card in enumerate(course.flashcards or []):
                 question = card.get("question") or ""
                 answer = card.get("answer") or ""
-                if needle in question.lower() or needle in answer.lower():
+                if needle in _fold(question) or needle in _fold(answer):
                     results.append({
                         "course_id": course.id,
                         "course_nom": course.nom,
@@ -1756,7 +1784,7 @@ class Database:
 
             for idx, q in enumerate(course.quiz or []):
                 question = q.get("question") or ""
-                if needle in question.lower():
+                if needle in _fold(question):
                     results.append({
                         "course_id": course.id,
                         "course_nom": course.nom,
@@ -2777,6 +2805,36 @@ class Database:
             conn.execute("DELETE FROM rate_limits WHERE created_at < ?", ((now - timedelta(days=2)).isoformat(),))
         return False
 
+    def user_exists(self, uid: str) -> bool:
+        with self.connection() as conn:
+            return conn.execute("SELECT 1 FROM user_stats WHERE uid = ?", (uid,)).fetchone() is not None
+
+    def get_subscription(self, uid: str) -> Optional[Dict]:
+        with self.connection() as conn:
+            row = conn.execute(
+                "SELECT plan, expires_at, store, product_id FROM subscriptions WHERE uid = ?", (uid,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def set_subscription(self, uid: str, subscription: Optional[Dict]) -> None:
+        """Enregistre l'abonnement de l'utilisateur ; None le retire."""
+        with self.transaction() as conn:
+            if subscription is None:
+                conn.execute("DELETE FROM subscriptions WHERE uid = ?", (uid,))
+                return
+            conn.execute(
+                "INSERT OR REPLACE INTO subscriptions (uid, plan, expires_at, store, product_id, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    uid,
+                    subscription["plan"],
+                    subscription.get("expires_at"),
+                    subscription.get("store"),
+                    subscription.get("product_id"),
+                    datetime.now(timezone.utc).isoformat(),
+                ),
+            )
+
     def consume_ai_quota(
         self,
         uid: str,
@@ -2924,4 +2982,4 @@ class Database:
 
             messages.append(row)
 
-        return messages
+        return messages

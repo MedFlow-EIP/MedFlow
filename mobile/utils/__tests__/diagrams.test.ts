@@ -63,4 +63,10 @@ describe('schémas du chat', () => {
     expect(svgAspectRatio(SVG)).toBe(2);
     expect(svgAspectRatio('<svg></svg>')).toBeCloseTo(4 / 3);
   });
+
+  // Un texte hors de <text> fait planter l'affichage (react-native-svg).
+  it('ne laisse aucun texte hors des éléments de texte', () => {
+    const svg = '<svg><!-- oreillette --><title>Cœur</title><desc>Schéma</desc><g><!-- <rect/> --><rect width="5"/></g></svg>';
+    expect(sanitizeSvg(svg)).toBe('<svg><g><rect width="5"/></g></svg>');
+  });
 });

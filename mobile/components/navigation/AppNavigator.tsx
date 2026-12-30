@@ -56,6 +56,9 @@ import { ClinicalCasesScreen } from '../screens/ClinicalCasesScreen';
 import { ClinicalCaseScreen } from '../screens/ClinicalCaseScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { LegalScreen } from '../screens/LegalScreen';
+import { PlansScreen } from '../screens/PlansScreen';
+import { forgetStoreUser, identifyStoreUser } from '../../utils/purchases';
+import { syncSubscription } from '../../utils/subscription';
 import { LeaderboardScreen } from '../screens/LeaderboardScreen';
 import { FriendsScreen } from '../screens/FriendsScreen';
 import { TutorialScreen } from '../screens/TutorialScreen';
@@ -91,6 +94,7 @@ export type RootStackParamList = {
   Lesson: { path: any; lesson: any };
   Settings: undefined;
   Legal: undefined;
+  Plans: undefined;
   Progress: undefined;
   Leaderboard: undefined;
   Friends: undefined;
@@ -202,7 +206,9 @@ function CustomTabBar({ state, navigation }: any) {
           tab.route === 'Account' && socialCount > 0 ? `${tab.a11y}, ${socialCount} nouveauté${socialCount > 1 ? 's' : ''}` : tab.a11y
         }
       >
-        <View style={[styles.navIndicator, focused && styles.navIndicatorActive]}>
+        <View style={styles.navIndicator}>
+          {/* Vue à part : sur Android, un fond ajouté après coup perd les coins arrondis. */}
+          {focused && <View style={styles.navIndicatorActive} />}
           <Ionicons
             name={focused ? tab.iconActive : tab.icon}
             size={22}
@@ -408,11 +414,16 @@ export function AppNavigator() {
       resetSocialBadge();
       resetImportJobs();
       resetCaseJobs();
+      forgetStoreUser().catch(() => {});
       return;
     }
     resumeImportJobs(user);
     resumeCaseJobs(user);
     registerForPushNotifications(user);
+    // Abonnement connu de la boutique (autre appareil, webhook manqué) : le serveur le revérifie.
+    identifyStoreUser(user.uid)
+      .then(async (subscribed) => { if (subscribed) await syncSubscription(user); })
+      .catch(() => {});
     // Testeurs : proposer l'APK le plus récent (une fois par version).
     checkForUpdate().then((update) => {
       if (!update) return;
@@ -486,6 +497,7 @@ export function AppNavigator() {
             <Stack.Screen name="CourseDetail" component={CourseDetailScreen} />
             <Stack.Screen name="Settings" component={SettingsScreen} />
             <Stack.Screen name="Legal" component={LegalScreen} />
+            <Stack.Screen name="Plans" component={PlansScreen} />
             <Stack.Screen name="Progress" component={ProgressScreen} />
             <Stack.Screen name="Leaderboard" component={LeaderboardScreen} />
             <Stack.Screen name="Friends" component={FriendsScreen} />
@@ -555,13 +567,13 @@ function makeStyles(colors: ThemeColors) {
     navIndicator: {
       width: 56,
       height: 32,
-      borderRadius: 16,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: 'transparent',
     },
 
     navIndicatorActive: {
+      ...StyleSheet.absoluteFillObject,
+      borderRadius: 16,
       backgroundColor: colors.action,
     },
 

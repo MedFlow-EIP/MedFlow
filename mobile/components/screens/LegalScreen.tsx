@@ -28,6 +28,7 @@ const SECTIONS: { title: string; icon: keyof typeof Ionicons.glyphMap; lines: st
       'Tes conversations avec l’assistant.',
       'Des données d’usage (écrans ouverts, étapes comme un import ou une révision), analysées sans ton nom pour améliorer l’app.',
       'Ton jeton de notification, si tu acceptes les notifications.',
+      'Ton abonnement, si tu en prends un (offre, échéance, boutique). Le paiement est géré par Google Play ou l’App Store, vérifié par RevenueCat : MedFlow ne voit jamais ta carte bancaire.',
     ],
   },
   {
@@ -42,7 +43,7 @@ const SECTIONS: { title: string; icon: keyof typeof Ionicons.glyphMap; lines: st
     icon: 'shield-checkmark-outline',
     lines: [
       'Paramètres > Exporter mes données : tu récupères toutes tes données.',
-      'Paramètres > Supprimer mon compte : ton compte et toutes tes données sont effacés.',
+      'Paramètres > Supprimer mon compte : ton compte et toutes tes données sont effacés. Un abonnement en cours doit être annulé à part, dans Google Play ou l’App Store.',
       'Une question ? Écris-nous à medflow.app.contact@gmail.com.',
     ],
   },

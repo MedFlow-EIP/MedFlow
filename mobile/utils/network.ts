@@ -7,7 +7,8 @@ export const SERVER_ERROR_MESSAGE = 'Le serveur rencontre un problème. Réessai
 
 /** Erreur déjà formulée pour l'utilisateur : son message peut être affiché tel quel. */
 export class UserFacingError extends Error {
-  constructor(message: string, public status?: number) {
+  /** ``upgrade`` : limite de l'offre gratuite atteinte, à proposer les offres. */
+  constructor(message: string, public status?: number, public upgrade?: boolean) {
     super(message);
     this.name = 'UserFacingError';
   }
@@ -44,7 +45,7 @@ export function httpErrorMessage(status: number, body: any, fallback: string): s
  */
 export async function readJsonOrThrow<T = any>(res: Response, fallback: string): Promise<T> {
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new UserFacingError(httpErrorMessage(res.status, body, fallback), res.status);
+  if (!res.ok) throw new UserFacingError(httpErrorMessage(res.status, body, fallback), res.status, body?.upgrade);
   if (body === null) throw new UserFacingError(fallback, res.status);
   return body as T;
 }

@@ -58,6 +58,7 @@ def create_app(config=None):
     from routes.challenges import challenges_bp
     from routes.flashcards import flashcards_bp
     from routes.cases import cases_bp
+    from routes.subscription import subscription_bp
     from services.ai import get_ai_provider
 
     app = Flask(__name__)
@@ -130,6 +131,7 @@ def create_app(config=None):
     app.register_blueprint(challenges_bp)
     app.register_blueprint(flashcards_bp)
     app.register_blueprint(cases_bp)
+    app.register_blueprint(subscription_bp)
 
     # ------------------------------------------------------------------
     # Swagger / OpenAPI docs at /api/docs (jamais en production : le schéma
@@ -211,4 +213,4 @@ if __name__ == "__main__":
     # Débogueur Werkzeug seulement sur demande explicite (FLASK_DEBUG=1) et
     # jamais en production : écoutant sur 0.0.0.0, il serait joignable depuis le réseau.
     debug = flask_env != "production" and os.getenv("FLASK_DEBUG") == "1"
-    application.run(debug=debug, host="0.0.0.0", port=8080)
+    application.run(debug=debug, host="0.0.0.0", port=8080)

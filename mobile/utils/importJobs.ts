@@ -146,7 +146,7 @@ export async function startBackgroundImport(
     return { duplicate: { courseId: body.course_id, courseName: body.nom } };
   }
   if (res.status !== 202 || !body?.job_id) {
-    throw new UserFacingError(httpErrorMessage(res.status, body, 'Import impossible. Réessaie.'), res.status);
+    throw new UserFacingError(httpErrorMessage(res.status, body, 'Import impossible. Réessaie.'), res.status, body?.upgrade);
   }
 
   // Pour prévenir quand le cours sera prêt (demandé une fois, au premier import).
