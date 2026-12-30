@@ -44,7 +44,7 @@ Sans clés, rien ne casse : les boutons d'achat affichent « Bientôt disponible
 
 ## Démonstration pour l'ATP (sans store)
 
-Avec `DEMO_PURCHASES=true` dans `backend/.env`, l'écran des offres propose « Essayer … (démo) » :
+Avec `DEMO_PURCHASES=true` (activé sur la VM par `docker-compose.yml` ; en local, dans `backend/.env`), l'écran des offres propose « Essayer … (démo) » :
 aucun paiement, le serveur active l'offre pendant 7 jours et les limites changent réellement.
 
 1. Compte > « Passe à Premium » > « Essayer Premium (démo) » > Confirmer.

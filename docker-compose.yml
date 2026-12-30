@@ -12,6 +12,9 @@ services:
       # Toujours en production dans Docker : tokens Firebase vérifiés, pas de
       # débogueur Flask, pas d'en-tête X-User-UID accepté (prioritaire sur backend/.env).
       - FLASK_ENV=production
+      # Achat de démonstration pour les testeurs : Premium sans paiement, pour tous
+      # les comptes. À couper avec DEMO_PURCHASES=false dans le .env à la racine.
+      - DEMO_PURCHASES=${DEMO_PURCHASES:-true}
     volumes:
       - ./backend/uploads:/app/uploads
       - ./backend/data:/app/data
