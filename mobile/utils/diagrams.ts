@@ -70,10 +70,16 @@ function safeSvgAttributes(attributes: string): string {
 export function sanitizeSvg(raw: string): string | null {
   const svg = (raw || '').trim();
   if (!/^<svg[\s>]/i.test(svg) || !/<\/svg>\s*$/i.test(svg) || svg.length > MAX_SVG_CHARS) return null;
-  return svg
-    // Commentaires retirés : neutralisés, ils deviendraient du texte hors de
-    // <text>, qui fait planter l'affichage natif. Idem pour <title> et <desc>.
-    .replace(/<!--[\s\S]*?-->/g, '')
+  // Commentaires retirés : neutralisés, ils deviendraient du texte hors de
+  // <text>, qui fait planter l'affichage natif. Idem pour <title> et <desc>.
+  // En boucle : retirer un commentaire peut en reconstituer un autre.
+  let body = svg;
+  let previous: string;
+  do {
+    previous = body;
+    body = body.replace(/<!--[\s\S]*?-->/g, '');
+  } while (body !== previous);
+  return body
     .replace(/&(?![a-zA-Z]+;|#\d+;|#x[\da-fA-F]+;)/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

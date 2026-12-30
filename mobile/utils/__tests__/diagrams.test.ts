@@ -69,4 +69,8 @@ describe('schémas du chat', () => {
     const svg = '<svg><!-- oreillette --><title>Cœur</title><desc>Schéma</desc><g><!-- <rect/> --><rect width="5"/></g></svg>';
     expect(sanitizeSvg(svg)).toBe('<svg><g><rect width="5"/></g></svg>');
   });
+
+  it('retire aussi un commentaire reconstitué par le premier passage', () => {
+    expect(sanitizeSvg('<svg><!<!-- a -->-- b --><rect/></svg>')).toBe('<svg><rect/></svg>');
+  });
 });
