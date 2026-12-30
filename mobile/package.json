@@ -81,6 +81,13 @@
     "postcss": "^8.5.32",
     "@grpc/grpc-js": "^1.14.6",
     "markdown-it": "^14.3.3",
-    "linkify-it": "^5.0.2"
+    "linkify-it": "^5.0.2",
+    "node-forge": "^1.5.0",
+    "protobufjs": "^7.6.6",
+    "glob@^13": "^14.0.6",
+    "minimatch@^10": "^11.0.8",
+    "minimatch@^9": "^11.0.8",
+    "semver@^7": "^7.8.6",
+    "semver@^6": "^6.3.2"
   }
 }
